@@ -841,8 +841,9 @@ Other tools in the flow do not hardcode any of the above. They locate this
 repository through ``INTERPOSER_PDK_ROOT``, or a sibling checkout named
 ``interposer`` or ``OpenIntM4TM2``, and check a marker under the root before
 accepting it. The KiCad export plugin and ``hyp_to_gds`` look for
-``libs.tech/intm4tm2_stack.json`` and refuse a set root without it; Chiplet
-Studio and ``pads_vs_pillars`` look for ``libs.tech/klayout``.
+``libs.tech/adk/technology.json``, the carrier technology package manifest,
+and refuse a set root without it; Chiplet Studio and ``pads_vs_pillars`` look
+for ``libs.tech/klayout``.
 :doc:`/install/03_environment` has the details. They read from it:
 
 .. list-table::

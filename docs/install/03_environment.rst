@@ -41,13 +41,15 @@ failing later. ``CHIPLET_FLOW_TECH`` has no walk: when it is unset or invalid,
 it does not resolve.
 
 The KiCad plugin makes one exception, for ``INTERPOSER_PDK_ROOT``. A set value
-that is not an IntM4TM2 tree no longer falls through to the sibling checkout,
-which would draw the interposer with a PDK you did not name: the export stops
-with exit 1 and a message that starts with ``CARRIER_UNSUPPORTED_ROOT`` and
-names the marker it looked for and the path it was given. The export dialog
-shows a set root as it is given, so the GUI path refuses it too. A stale
-``INTERPOSER_PDK_ROOT`` pointing at a deleted checkout therefore stops the
-export; point it at an IntM4TM2 checkout, or unset it to use the walk.
+without ``libs.tech/adk/technology.json``, the carrier technology package
+manifest, does not fall through to the sibling checkout, which would draw the
+interposer with a PDK you did not name: the export stops with exit 1 and a
+message that carries ``PACKAGE_MANIFEST_MISSING`` and names the path it was
+given and the manifest it looked for. The export dialog shows a set root as it
+is given, so the GUI path refuses it too. A stale ``INTERPOSER_PDK_ROOT``
+pointing at a deleted checkout, or at an OpenIntM4TM2 checkout older than
+v2026.11, which has no manifest, therefore stops the export; point it at an
+OpenIntM4TM2 checkout of v2026.11 or later, or unset it to use the walk.
 
 The variables
 -------------
@@ -128,7 +130,7 @@ and Chiplet Studio's ``ChipletFormat.cpp``:
       - ``klayout/drc``
     * - ``INTERPOSER_PDK_ROOT``
       - ``interposer``, ``OpenIntM4TM2``
-      - ``libs.tech/intm4tm2_stack.json`` in the KiCad plugin,
+      - ``libs.tech/adk/technology.json`` in the KiCad plugin,
         ``libs.tech/klayout`` in the ADK and Chiplet Studio
     * - ``INTERCONNECT_PDK_ROOT``
       - ``interconnect_pdk``, ``IHP-Interconnect-IntM4TM2``
@@ -140,10 +142,10 @@ and Chiplet Studio's ``ChipletFormat.cpp``:
       - ``IHP-Open-PDK``
       - ``ihp-sg13g2/libs.tech/klayout``
 
-The plugin's ``INTERPOSER_PDK_ROOT`` marker is the interposer PDK's stack
-descriptor because every KLayout PDK tree has a ``libs.tech/klayout``
-directory, the SG13G2 die PDK included, so that directory cannot tell an
-IntM4TM2 tree from another.
+The plugin's ``INTERPOSER_PDK_ROOT`` marker is the carrier technology package
+manifest because every KLayout PDK tree has a ``libs.tech/klayout``
+directory, the SG13G2 die PDK included, so that directory cannot tell a
+carrier from another tree.
 
 Chiplet Studio's table has three more rows, which only Studio reads:
 
