@@ -409,10 +409,9 @@ but lacks its marker subdirectory:
     * - KiCad export plugin, ``layer_map.py`` (``hyp_to_gds`` and the
         orchestrator)
       - The same five
-      - ``INTERPOSER_PDK_ROOT`` without ``libs.tech/intm4tm2_stack.json`` is
-        refused with ``CARRIER_UNSUPPORTED_ROOT`` and never falls back to a
-        sibling checkout, because another KLayout PDK tree, the SG13G2 die PDK
-        included, would otherwise pass for the interposer.
+      - ``INTERPOSER_PDK_ROOT`` without ``libs.tech/adk/technology.json`` is
+        refused with ``PACKAGE_MANIFEST_MISSING`` and never falls back to a
+        sibling checkout, which would draw with a carrier you did not name.
     * - Chiplet Studio, ``ChipletFormat.cpp``
       - The same five, plus ``GF180MCU_PDK_ROOT``, ``CHIPLET_STUDIO_ROOT`` and
         ``CHIPLET_FLOW_TECH`` (the last from the environment only)

@@ -179,14 +179,18 @@ so pointing the export at a vendor's interconnect PDK or a pinned release needs
 no code change. Changing the interconnect PDK re-reads the connection-stack list
 from that PDK's manifest. See :doc:`/install/03_environment`.
 
-The interposer root is held to IntM4TM2. A tree counts as one when it has
-``libs.tech/intm4tm2_stack.json``, the stack descriptor; ``libs.tech/klayout``
-cannot tell, because every KLayout PDK has it, the SG13G2 die PDK included. A
-set ``INTERPOSER_PDK_ROOT`` (or project text variable) without that file is
-shown in the picker as given, and the run is refused with
-``CARRIER_UNSUPPORTED_ROOT``, exit 1. It never falls back to a sibling
-checkout, which would draw with a PDK you did not choose. Point the variable at
-an IntM4TM2 checkout, or unset it to use the sibling one.
+The interposer root is held to IntM4TM2. A tree counts as a carrier root when
+it has ``libs.tech/adk/technology.json``, the carrier technology package
+manifest; ``libs.tech/klayout`` cannot tell, because every KLayout PDK has it,
+the SG13G2 die PDK included. A set ``INTERPOSER_PDK_ROOT`` (or project text
+variable) without that file is shown in the picker as given, and the run is
+refused with ``PACKAGE_MANIFEST_MISSING``, exit 1. It never falls back to a
+sibling checkout, which would draw with a PDK you did not choose. The
+package's ``id`` must then be ``intm4tm2``: another is refused with
+``CARRIER_UNSUPPORTED_TECHNOLOGY``, exit 1, the id also given to a System
+whose carrier names another technology (below). Point the variable at an
+OpenIntM4TM2 checkout of v2026.11 or later, the first with the manifest, or
+unset it to use the sibling one.
 
 Pipeline options
 ~~~~~~~~~~~~~~~~
@@ -752,12 +756,13 @@ Troubleshooting
         board.
     * - "Export report refused: ... unsupported round_trip version"
       - The report is newer than the plugin reads. Update the plugin.
-    * - ``CARRIER_UNSUPPORTED_ROOT``
+    * - ``PACKAGE_MANIFEST_MISSING``
       - ``INTERPOSER_PDK_ROOT`` points at a tree without
-        ``libs.tech/intm4tm2_stack.json``, often the SG13G2 die PDK. Point it
-        at an IntM4TM2 checkout or unset it.
+        ``libs.tech/adk/technology.json``, often the SG13G2 die PDK or an
+        OpenIntM4TM2 checkout older than v2026.11. Point it at an OpenIntM4TM2
+        checkout of v2026.11 or later, or unset it.
     * - "ERROR: track ends refused" in the log
-      - Two nets' traces touch on one layer once their ends are drawn square.
+      - Two nets' wires touch on one layer once their ends are drawn square.
         Widen the clearance at the places it names; see
         :doc:`/flow/05_hyp_to_gds`.
 
