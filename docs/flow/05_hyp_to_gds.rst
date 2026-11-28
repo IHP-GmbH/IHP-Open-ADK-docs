@@ -54,9 +54,9 @@ A KLayout layer properties file (``--lyp``)
     converter resolves the interposer PDK's canonical ``intm4tm2.lyp`` through
     the discovery chain (``INTERPOSER_PDK_ROOT``, then a sibling checkout); the
     layer table belongs to the PDK, and there is no plugin-local copy. A set
-    ``INTERPOSER_PDK_ROOT`` must be an IntM4TM2 tree, one with
-    ``libs.tech/intm4tm2_stack.json``. Anything else, the SG13G2 die PDK
-    included, ends the run with ``CARRIER_UNSUPPORTED_ROOT`` rather than
+    ``INTERPOSER_PDK_ROOT`` must hold ``libs.tech/adk/technology.json``, the
+    carrier technology package manifest. A root without it, the SG13G2 die PDK
+    included, ends the run with ``PACKAGE_MANIFEST_MISSING`` rather than
     falling back to the sibling checkout.
 
 Die layouts
@@ -84,8 +84,8 @@ variables, for example
 those strings verbatim; the converter expands them on read, falling back to a
 sibling-checkout walk and then failing loudly with the variable name. A set
 ``INTERPOSER_PDK_ROOT`` never falls back: without
-``libs.tech/intm4tm2_stack.json`` it is refused with
-``CARRIER_UNSUPPORTED_ROOT``, as above. See
+``libs.tech/adk/technology.json`` it is refused with
+``PACKAGE_MANIFEST_MISSING``, as above. See
 :doc:`/install/03_environment`.
 
 What it produces
