@@ -11,17 +11,17 @@
   },
   "chiplet-flow": {
     "distribution": "chiplet-die-flow",
-    "ref": "120feb71e80da6bc33ca550bf69179f868de123a",
+    "ref": "58a6188d9d44f600b01b1384d23d8aade14efbba",
     "version": "0.1.0"
   },
   "interposer-pnr": {
     "distribution": "interposer-pnr",
-    "ref": "79573240438e4732fab7be96e3e2c489677b8402",
+    "ref": "d58055d609f30df9e5d519944aa51f2ded1db5fd",
     "version": "0.6.0.dev0"
   },
   "packaging-flow": {
     "distribution": "packaging_flow",
-    "ref": "e3ec2da7e5f7a6ee2ce025509457b623c719146f",
+    "ref": "ddcc9380853e54afbf02754af8849d9fcbee1157",
     "version": "0.1.0"
   }
 }
