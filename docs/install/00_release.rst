@@ -148,24 +148,19 @@ says the same from the examples' side.
 What this release changes
 -------------------------
 
-A run composes its layout from the routed geometry. interposer-pnr's new
+A run composes its layout from the routed geometry. interposer-pnr's
 ``routed-geometry`` command writes every net's wires and vias, the placed dies
 and the carrier's metal stack into one document, and the ``gds`` row composes
 the interposer and assembly GDS from it when the signoff check reads the board
 as drawn. A board a person edited after the run sent it is composed from the
-board. The run no longer writes or checks a HyperLynx ``.hyp`` file
-(:doc:`/tools/10_packaging_flow`).
-
-These change what a run that passed before may do now:
+board (:doc:`/tools/10_packaging_flow`).
 
 - The run stops at the ``gds`` row when the metal fill cannot meet a metal's
   density rule. It names each metal and its coverage, says what usually causes
-  it, and no signature waives it. Before, a fill that did not close did not
-  stop the run.
+  it, and no signature waives it.
 - ``interposer-pnr route`` fails (exit 3) on any gap between two nets below
-  the layer's spacing rule, on both routing backends. Before, such a gap failed
-  only under a non-default width rule on the multi-layer backend, and never on
-  one routing layer (:doc:`/tools/11_interposer_pnr`).
+  the layer's spacing rule, on both routing backends
+  (:doc:`/tools/11_interposer_pnr`).
 - At signing, a signature record that does not read is refused first,
   whatever gate you name. When a die gate the run recorded as signed has no
   record filed under its key, every gate of the run is refused, not only that
@@ -173,46 +168,31 @@ These change what a run that passed before may do now:
 - A technology package with no KiCad view passes its set B check with the note
   ``PACKAGE_NO_KICAD_VIEW``. Every run writes a KiCad board, so a run on such
   a technology stops where the board is written
-  (:doc:`/formats/01_chiplet`). Before, such a package failed set B.
+  (:doc:`/formats/01_chiplet`).
 
-New commands: ``packaging-flow edit <file.chiplet> --move ID=X,Y[,ROT]`` sets a
-placed die's position and turn, checked as ``place`` checks a file;
+``packaging-flow edit <file.chiplet> --move ID=X,Y[,ROT]`` sets a placed die's
+position and turn, checked as ``place`` checks a file;
 ``packaging-flow gds-xor`` says whether two layouts draw the same geometry.
 ``place`` and ``edit --move`` also draw the placement as an SVG picture and
 print where it is.
+
 In VS Code, the design's map shows the newest placement picture while it
 matches the design's ``.chiplet`` as it is now, and none once the
 ``.chiplet`` changes by hand or by an edit that draws no picture.
-A run now draws the connection sheet of the assembly as a picture, in a row
+
+A run draws the connection sheet of the assembly as a picture, in a row
 of its own after the schematic. Open it in a web browser, or in any program
 that shows SVG pictures; ``verify-open <run> connection_sheet
 assembly.connection_sheet`` prints its path. Where a review is not part of a
 run because a row was skipped, the reason names the ``connection-sheet`` row
 when it is the one skipped.
 
-Chiplet Studio draws a component whose file names no layout where its anchor
-puts it, in both axes; before, such a box sat half its own height off
-(:doc:`/tools/04_chiplet_studio`).
-
-Co-simulation from a case description with a die modelled in RTL now runs in
+Co-simulation from a case description with a die modelled in RTL runs in
 the image: its PDK copy carries the SG13G2 IO cell model
 (``ihp-sg13g2/libs.ref/sg13g2_io/verilog/sg13g2_io.v``) that ``chiplet-cosim``
 compiles with such a die, and the four Xschem device symbols it needs to draw
 the transistor level below a die from the die's netlist
 (:doc:`/tools/13_chiplet_cosim`).
-
-Signatures given under this release are of version 1. A later release signs
-at version 2 and asks for each gate's signature again, once. The connection
-sheet is drawn and shown in this release, not signed; the assembly signature
-binds the review schematic.
-
-The run map in VS Code shows the connection sheet from the release whose
-review offers it; in this release no review item offers it.
-
-Some code in the engines is present but not in use in this release, and
-nothing here describes it as usable: the version 2 signature tables, and the
-review of a routed layout in place of the board (the ``interposer.routed``
-result and the acknowledgment that would sign it).
 
 .. _release_known_issues:
 
