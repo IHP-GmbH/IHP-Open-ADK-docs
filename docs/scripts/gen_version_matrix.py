@@ -392,6 +392,27 @@ def staged_engines():
     return engines, aliases
 
 
+def tag_key(tag):
+    """Order release tags by number, so that v2026.11.10 follows v2026.11.9."""
+    return tuple(int(part) for part in re.findall(r"\d+", tag)), tag
+
+
+def tag_cell(tags):
+    """The version cell of a repository that versions by release tag.
+
+    The release writer keeps a repository whose tree did not change at its
+    previous release commit and adds the new tag there, so one commit can carry
+    several release tags. The cell names the newest and says since which
+    release the commit is unchanged.
+    """
+    if not tags:
+        return "by commit"
+    ordered = sorted(tags, key=tag_key)
+    if len(ordered) == 1:
+        return ordered[0]
+    return "{}, unchanged since {}".format(ordered[-1], ordered[0])
+
+
 def declared_version(repo_path, from_pyproject=False):
     """The VERSION file, or for a PYPROJECT_VERSIONED repository that has none,
     ``[project].version`` of pyproject.toml, named in the cell as its source."""
@@ -427,8 +448,7 @@ def main():
         # pinned exactly at one, and by commit otherwise: a pin past a release
         # is not that release. Release tags are v-prefixed (RELEASE_TAG_GLOB).
         if not version:
-            tags = release_tags(path)
-            version = ", ".join(sorted(tags)) if tags else "by commit"
+            version = tag_cell(release_tags(path))
         rows.append([name, role, license_id, version, commit])
     write_csv(os.path.join(DOCS_DIR, "tools", "tables", "versions.csv"), rows)
 
