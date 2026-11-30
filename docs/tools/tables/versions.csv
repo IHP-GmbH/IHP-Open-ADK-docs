@@ -5,5 +5,5 @@
 "KiCad-ADK-MOD","KiCad fork","GPL-3.0-or-later","not pinned here",""
 "Chiplets-KiCad-Plugin","KiCad chiplet export plugin","GPL-3.0-or-later","v2026.11.5","90b685b"
 "gds2kicad","GDS to KiCad converter","GPL-3.0-or-later","v2026.11.5","41b25a4"
-"chiplet-studio","3D assembly viewer","GPL-3.0-or-later","v2026.11.4, v2026.11.5","4281fe4"
+"chiplet-studio","3D assembly viewer","GPL-3.0-or-later","v2026.11.5, unchanged since v2026.11.4","4281fe4"
 "ADK-Tools","Toolchain image","GPL-3.0-or-later","v2026.11.5","1bdcb5b"
