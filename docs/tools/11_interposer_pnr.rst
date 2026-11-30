@@ -6,9 +6,10 @@ interposer-pnr
 
 ``interposer-pnr`` places the dies of a 2.5D assembly on the interposer, puts
 a bump on every die pad, routes the nets between them with OpenROAD and writes
-the metal routing as a draft on a KiCad board, which a person then reviews and signs.
-It also writes the routing as a routed-geometry document, which packaging-flow
-composes the layout from.
+the metal routing as a draft on a KiCad board. It also writes the routing as a
+routed-geometry document, which packaging-flow composes the layout from. A
+person then reviews and signs the layout, or in a run signed at version 1 the
+board.
 Each step is one subcommand that reads files and writes one, so
 :doc:`/tools/10_packaging_flow` runs the steps in turn and stops at the first
 refusal. You can also run them by hand.
@@ -189,12 +190,24 @@ not see that override.
 Signing
 -------
 
-``signoff --sign`` writes an acknowledgment that records the SHA-256 of one
-board and, when a person reviewed it, the signer's name. With ``--reviewed``
-(the same as ``--channel terminal``), the record says the signer, at a
-terminal, opened the board in KiCad. With ``--channel form``, it says the
+``signoff --sign`` writes an acknowledgment of a board or of a layout. For a
+board it records the SHA-256 of that board. For a layout, named by
+``--layout-canon <digest>``, it records the layout's canonical digest, and with
+``--board`` also the board the layout was drawn from. When a person reviewed
+it, it records the signer's name. With ``--reviewed`` (the same as
+``--channel terminal``), the record says the signer, at a terminal, opened the
+board in KiCad, or opened the layout. With ``--channel form``, it says the
 signer reviewed through a review request, which it names by digest. With
 neither, it says nobody reviewed the routing.
+
+A layout drawn from the routed geometry is signed with no ``--board``.
+``--routed-geometry <file>`` and ``--routed-geometry-sha256 <digest>``, given
+together, name the routed geometry file and the digest the run recorded for
+it; a file with another digest is refused (exit 3) and nothing is signed.
+Without them the record says the routing is ``unchecked``. ``--layout-name``
+sets the name printed for the layout; it is not recorded. With neither
+``--board`` nor ``--layout-canon`` there is nothing to sign, and the command
+says so.
 
 ``signoff --check --report <export report> --record <file>`` judges the board
 against what was sent and signs nothing: it writes ``as_drawn``,
@@ -203,7 +216,7 @@ is not fabrication sign-off.
 
 In a run you do not call ``signoff`` yourself: packaging-flow's
 ``verify-sign --gate interposer`` has the run's own interposer-pnr sign the
-board.
+layout, or in a run signed at version 1 the board.
 
 What it does not verify
 -----------------------
@@ -235,8 +248,9 @@ the image's verify stage, which ADK-Tools sets:
   route cases on the image's OpenROAD. The multi-layer backend's live tests do
   not run there, so a multi-layer route made in the image is not backed by
   them.
-- An acknowledgment binds the board bytes; it does not read the die layouts
-  the footprints name again.
+- An acknowledgment of a board binds its bytes; it does not read the die
+  layouts the footprints name again. An acknowledgment of a layout binds its
+  canonical digest.
 
 Exit codes
 ----------
