@@ -552,16 +552,17 @@ by its minimum space and each via ring by 2.81 um; ``EdgeSeal`` and ``Passiv``
 stay closed. That is the slit the ``sealring`` deck accepts.
 
 One label gives the registration size and area. The other reads
-``PDK version: intm4tm2 <version> (<commit>)``: the version declared in
-``pyproject.toml`` and the commit the PDK tree is at, taken from git when the
-tree is its own checkout (with ``-dirty`` when a tracked file differs), from a
-``.shipped-ref`` file at the top of a tree installed without git, and
-``commit unknown`` otherwise.
+``PDK version: intm4tm2 <version>``: the version declared in the ``[project]``
+table of ``pyproject.toml``, or ``unknown`` when the tree declares none. In a
+tree that is its own git checkout with a tracked file changed, the label adds
+``(local changes)`` after the version. The label names no commit.
 
 .. important::
-   Because the label names the PDK version and commit, every PDK release and
-   every commit changes the bytes of a layout that carries the ring. Compare
-   such layouts by XOR, not by digest.
+   The label changes when the PDK's version rises, not with every commit: two
+   commits of one version draw the same layout, apart from the GDS
+   timestamps. The version rises with any change to the files the PDK draws or
+   checks with; the PDK's ``CHANGELOG.md`` states the rule. Compare layouts by
+   XOR, not by file digest.
 
 Adding the seal ring headlessly
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

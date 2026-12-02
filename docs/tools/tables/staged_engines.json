@@ -6,7 +6,7 @@
   },
   "chiplet-cosim": {
     "distribution": "chiplet-cosim",
-    "ref": "45c1a5532be3a0916506cf80de1cac4d5a8c43a2",
+    "ref": "1b591d3de9d0aaa147227617246b3f9e6e53fb16",
     "version": "0.1.0"
   },
   "chiplet-flow": {
@@ -21,7 +21,7 @@
   },
   "packaging-flow": {
     "distribution": "packaging_flow",
-    "ref": "ddcc9380853e54afbf02754af8849d9fcbee1157",
+    "ref": "94545fbb5f3445171bdd7f168075647b82f5a557",
     "version": "0.1.0"
   }
 }

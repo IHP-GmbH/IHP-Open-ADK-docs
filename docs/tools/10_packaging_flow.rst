@@ -33,8 +33,9 @@ It is licensed GPL-3.0-or-later.
 This page covers ``run``, ``resume``, ``status``, ``map``, ``validate``,
 ``verify``, ``verify-run``, ``verify-sign``, ``sign-request``,
 ``verify-accept``, ``verify-open``, ``review-copy``, ``review-levels``,
-``views``, ``edit``, ``place``, ``compare-nets``, ``gds-xor``,
-``lvs-bundle``, ``lvs-verify``, ``fab-file`` and ``tasks``.
+``review-texts``, ``views``, ``net-pins``, ``edit``, ``place``,
+``compare-nets``, ``gds-xor``, ``lvs-bundle``, ``lvs-verify``, ``fab-file``
+and ``tasks``.
 ``packaging-flow --help`` lists every subcommand of the version in your image, and ``packaging-flow <command>
 --help`` its options.
 
@@ -188,10 +189,13 @@ the run is refused, not only that die's: either the signatures folder is not
 the one the run was signed in (check ``--root``), or the record or the run's
 ``manifest.json`` changed after signing. Nothing is signed in either case.
 
-Every signature this version files is of version 1. It cannot check a
-signature filed at a newer version: every gate of such a run reads as having
-no key, and the message says to use the packaging-flow that signed it, or a
-newer one.
+Every new run signs at signing version 2. A gate signed only at a lower
+signing version than its run's is asked again: ``map`` gives it the reason
+"Signed before the review changed.", and its halt leads with that reason
+before asking you to sign it again. This packaging-flow cannot check a
+signature filed at a newer signing version: every gate of such a run reads as
+having no key, and the message says to use the packaging-flow that signed it,
+or a newer one.
 
 Away from a terminal, ``sign-request --gate <gate> --answers <file>`` writes
 the gate's request, ``$RUN/requests/<gate>.json``, from the run's map and your
@@ -200,17 +204,24 @@ waived away from a terminal, and a request whose channel is a script is
 recorded as signed by a script, not reviewed.
 ``verify-accept`` signs a die gate whose die needs a person's acceptance.
 
-Before the interposer signature, look at the board. At that halt the run
-copies it under ``$RUN/review/board/``, and ``verify-open`` opens a result by
-its id. ``review-copy <board> <folder>`` makes another copy wherever you name.
+Before the interposer signature, look at the layout. At that halt the run
+names the interposer's layout, and ``verify-open`` opens it in KLayout:
 
 .. code-block:: bash
 
-    packaging-flow verify-open $RUN board interposer.board
+    packaging-flow verify-open $RUN layout interposer.layout
 
-Close KiCad without saving. The signature binds the board's bytes under
-``run/pnr/``, and a save changes only the copy, which ``verify-open`` then
-refuses as moved. To change the board on
+The layout is drawn from the routed geometry, or from the board when you
+edited it (``edited_as_sent``). In that case the halt says so. It also says
+that the route report, which the review's routing item opens with the layout,
+was written before your edit: the routing you accept is the one in the layout.
+
+A run signed at version 1 is reviewed on the board: at that halt the run copies
+it under ``$RUN/review/board/``, and ``verify-open $RUN board
+interposer.board`` opens it in KiCad. Close KiCad without saving. The
+signature binds the board's bytes under ``run/pnr/``, and a save changes only
+the copy, which ``verify-open`` then refuses as moved. ``review-copy <board>
+<folder>`` makes another copy wherever you name. To change the board on
 purpose, see `Changing the design`_.
 
 The run also draws the system's connection sheet, in its ``connection-sheet``
@@ -225,10 +236,108 @@ It is one SVG picture, ``pnr/<name>.draft.connection-sheet.svg`` under
     packaging-flow verify-open $RUN connection_sheet assembly.connection_sheet
 
 Open the file in a web browser, or in any program that shows SVG pictures.
-The sheet is drawn and shown, not signed: the assembly signature of this
-release binds the review schematic, not the sheet. A name the picture cannot
-hold stops the run at that row (``refused (undrawable_text)``) and says what
+The assembly review opens it (checklist item 3.1), and the assembly signature
+binds it. A run signed at version 1 binds the review schematic instead. A name
+the picture cannot hold stops the run at that row (``refused (undrawable_text)``) and says what
 to rename. A sheet larger than 8 MiB is still written, with a warning.
+
+A project's review texts
+------------------------
+
+The sentences a person reads at review and signing are packaging-flow's own by
+default. A project can replace some of them with its own words, for example to
+use its team's terms or its own language, by naming one review texts file in its
+``system.chiplet``:
+
+.. code-block:: yaml
+
+    flow:
+      packaging_flow:
+        checks:
+          template: workshop
+          texts: review/our_texts.json
+
+The path is relative to the folder of the ``.chiplet`` file and may not be
+absolute. It may point outside the project with ``..``, so several projects can
+share one file.
+
+The file is JSON:
+
+.. code-block:: json
+
+    {
+      "format": "packaging_flow.review_texts",
+      "version": 1,
+      "name": "our-team",
+      "texts": [
+        {"id": "3.1", "rev": 2,
+         "text": "Every net joins the pins in our netlist, no wire swapped."},
+        {"id": "why.2.2", "rev": 1,
+         "text": "Our team signs timing and supply drop off separately."},
+        {"id": "halt.routed", "rev": 1,
+         "text": "the routed interposer waits: {open_command}, then {sign_command}."}
+      ]
+    }
+
+``name`` is the short name a run shows for your texts: lower-case letters,
+digits and hyphens, starting with a letter or a digit, at most 48 characters,
+and not ``base``, which names the flow's own. Each entry replaces one text. A
+text the file does not list keeps the flow's words. An entry whose text is the
+flow's own is still checked, but changes nothing.
+
+``packaging-flow review-texts --list`` prints every text a file may replace,
+one per line: its id, its rev and the flow's text, separated by tabs
+(``--json`` prints the same as one document). The ids are of three kinds: a
+checklist item (``3.1``); an acknowledge line (``a3.1``), a consequence the
+signer confirms before signing; and a sentence that is only shown, such as why
+an item is asked (``why.2.2``), what a halt says (``halt.routed``), why a
+review is asked again (``earlier.*``), why a signature no longer holds
+(``dropped.*``) and how to open the connection sheet (``open.sheet_seen``).
+
+The rev says which wording of the flow's text your entry was written against.
+When packaging-flow changes the wording of one of its texts, it raises that
+text's rev. A file that still gives the old rev is refused, with the new text
+and rev in the message, until you reread the new text and write your entry
+against it. A run never starts on the flow's words in place of an entry it
+refused.
+
+Some texts hold placeholders, a name in braces such as ``{open_command}`` that
+the flow fills where it prints the sentence. Your text must carry the same
+placeholders as the flow's, each written as a bare name in braces, and no
+others.
+
+An item is at most 15 words and 200 characters, with no braces; words are
+counted between spaces. Any other text is at most 400 characters. Every text is
+one line of visible characters, with no space at either end. Zero-width
+characters, joiners included, are refused, so a script that needs them cannot
+be used yet.
+
+A file that breaks any of these rules, names an id the flow does not have, or
+names one twice is refused with one line that names the file and, where one is
+at fault, the entry. ``packaging-flow validate`` reads the file as a run would,
+so the mistake shows before any run, and a run that meets it stops before it
+makes its run folder.
+
+When a run starts, it reads the file, records its digest with the run's other
+inputs and keeps a copy beside its manifest, ``run/review_texts.json`` in the
+run folder. Every view of the run reads that copy, so editing the file
+afterwards does not change what the run shows. ``verify`` reports a hand edit
+of the copy as it does for any other file the run recorded. If the copy is
+edited, removed or no longer reads, the views show the flow's own words, no
+gate of that run can be signed, and the views say why. When the file changes at
+least one text, the status sheet names it in the line after the tool table.
+
+An item or an acknowledge line is part of what a reviewer signs, so your
+wording of it, and the file's ``name`` beside it, are bound into that gate's
+signature: changing either asks for that review again. A shown sentence is
+signed nowhere and moves no signature. At a gate that shows your items or
+lines, ``sign-request`` takes answers under ``form`` only at version 2, which
+carry the gate key the form showed; answers under ``script`` sign the gate key
+the map shows.
+
+Editing the texts file ends an unfinished run: ``resume`` refuses it, since its
+inputs are no longer the ones it started with, so start a new run. If several
+projects share the file, this holds for each of them.
 
 The verdict
 -----------
@@ -264,7 +373,16 @@ one line per level. ``verify --json`` carries the verdict as one word, in
 ``review-levels`` fills ``$RUN/review/`` by level, ``1-chiplet/<die>/``,
 ``2-interposer/``, ``3-assembly/`` and ``4-external/``, with ``levels.txt``
 naming each file and its digest. ``views`` draws one picture per gate whose
-layout the run holds, into ``$RUN/views/``; a picture binds and signs nothing.
+layout the run holds, into ``$RUN/views/``, with KLayout; it needs no
+``kicad-cli``. A picture binds and signs nothing.
+
+``net-pins $RUN`` prints, as JSON, each net of the run's ``design.chiplet``
+with the die pins it connects and whether the metal routing drew it, with the
+SHA-256 of ``design.chiplet`` and ``pnr/routed-geometry.json``. It writes
+nothing unless ``--write`` is given, which also writes the JSON, or the
+refusal, to ``$RUN/views/net-pins.json``. A refusal is one line on stderr and
+exits 1.
+
 ``fab-file`` writes the carrier GDS that would be sent to the fab, from a
 completed run whose ``interposer-drc``, ``drc`` and ``package-drc`` rows
 passed: it removes layers outside the technology's set, checks the top cell,
@@ -362,7 +480,10 @@ refused on resume (exit 3). Changes go through commands that record them:
 - ``edit $RUN --board <copy>`` takes an edited copy of the run's board, and
   ``edit $RUN --sheet <file.kicad_sch>`` a saved system schematic, and writes
   the change into the ``system.chiplet`` the run read. The next run starts
-  from it.
+  from it. A saved schematic is exported with ``kicad-cli``, the default, or
+  one you name with ``--kicad-cli``. ``--native`` reads it with
+  ``gds_to_kicad``'s own netlister instead, so no ``kicad-cli`` is needed;
+  it goes with ``--sheet`` only, and not with ``--kicad-cli``.
 - ``edit <file.chiplet> --move ID=X,Y[,ROT]`` sets a placed die's position, in
   um in the carrier frame the file states, and optionally its rotation (0, 90,
   180 or 270). Repeat ``--move`` for several dies: every move is checked

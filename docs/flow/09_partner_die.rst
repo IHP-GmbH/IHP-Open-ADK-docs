@@ -208,7 +208,7 @@ filed with a review only, form or terminal; nothing was signed"), and
 
 ``resume`` runs ``place-check``, ``bumps``, ``route``, ``export``, ``report``,
 ``schematic``, ``signoff-check``, ``gds`` and ``interposer-drc``, then halts at
-the interposer gate, exit 2. Review the board (placement, routing, margins),
+the interposer gate, exit 2. Review the layout (placement, routing, margins),
 sign it with ``verify-sign runs/<stamp> --gate interposer`` and resume again.
 The run then runs ``drc`` and ``assembly-lvs`` and halts at the assembly gate;
 sign it with ``verify-sign runs/<stamp> --gate assembly`` and resume once
