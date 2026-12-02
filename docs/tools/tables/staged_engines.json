@@ -21,7 +21,7 @@
   },
   "packaging-flow": {
     "distribution": "packaging_flow",
-    "ref": "94545fbb5f3445171bdd7f168075647b82f5a557",
+    "ref": "3ee518c59c7a305134637c2e94404e548e9c822d",
     "version": "0.1.0"
   }
 }
