@@ -148,6 +148,84 @@ says the same from the examples' side.
 What this release changes
 -------------------------
 
+The flow (packaging-flow)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Runs without review.** ``packaging-flow run --no-review`` runs every step
+and every check of a ``system.chiplet`` run and passes the gates without
+stopping. Such a run writes no signature: it cannot be signed, resumed into a
+reviewed run, verified or sent to the fab. The status sheet, the map and the
+checklist show it as a run without review.
+
+Open and sign a run made with ``--no-review`` only with this release or a
+later one. Earlier releases do not know the mode and would let you sign it.
+
+**A summary of a run.** ``packaging-flow summary`` prints what a run folder
+records, section by section. ``--json`` gives the same as data, ``--check``
+checks it, and ``--diff RUN`` compares two runs.
+
+**A project's own review texts.** A project can word the sentences shown at
+review and signing in a texts file of its own; ``review-texts --list`` lists
+the sentences it can replace. See ":ref:`a project's review texts
+<tools/10_packaging_flow:A project's review texts>`" in the verification
+guide.
+
+**Importing a pin table.** ``edit --table`` imports a pin table into a placed
+``.chiplet``.
+
+**What a run read.** A run records what each step read and wrote, and the map
+draws it.
+
+Co-simulation (chiplet-cosim)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``chiplet-cosim from-run`` reads a run written in manifest version 6. Runs of
+versions 3 to 5 behave as before.
+
+The die handout (gds2kicad)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The die handout's refusal of a pad whose role or direction is not a contract
+word, or that states more than one, now names the pad index to correct.
+
+The KiCad export (Chiplets-KiCad-Plugin)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**New refusals.** The export refuses a line, arc, circle or curve drawn on a
+no-fill keep-out layer, and names each with its layer and position. Before,
+such a drawing was left out of the layout without a message.
+
+The export stops when it cannot read the no-fill keep-outs or the list of
+capacitors. Before, it warned and went on without them.
+
+A capacitor (``cap_cmim``) whose width or length is not a finite number is
+refused by its reference.
+
+**Newly accepted.** A routed net with cut arrays, such as a power mesh,
+exports. Before, every such net was refused.
+
+The bump file of each die keeps each pin's role and direction when the pin
+list states them. Pin lists of version 1.1 and 1.2 are read without a warning.
+
+A board whose ``INTERCONNECT_ADAPTER`` or ``INTERPOSER_ADAPTER`` text variable
+cannot be used is still refused, now before any output is written and with a
+message that names the variable.
+
+Compatibility with v2026.11.5
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A run whose project replaces review texts is written in a newer manifest form
+(version 6). v2026.11.5 refuses to open such a run and says so; runs with the
+shipped texts open there as before.
+
+Every run of this release writes its map in version 3. The VS Code panel of
+v2026.11.5 refuses such a run and says so; the panel of this release reads
+versions 2 and 3. A run made with v2026.11.5 opens in the new panel without
+the reason beside each checklist item.
+
+Changes in earlier preview releases
+-----------------------------------
+
 A run composes its layout from the routed geometry. interposer-pnr's
 ``routed-geometry`` command writes every net's wires and vias, the placed dies
 and the carrier's metal stack into one document, and the ``gds`` row composes
