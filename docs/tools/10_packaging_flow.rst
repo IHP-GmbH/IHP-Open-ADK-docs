@@ -533,12 +533,15 @@ browser. If a new place gives the same, report it." For a picture larger than
 8 MiB it says "<file> is larger than 8 MiB, the most this view shows. Open it
 in a web browser."
 
-A system can also start from a blank KiCad sheet. Its ``.chiplet`` leaves the
+A system can also start from its handout. Its ``.chiplet`` leaves the
 die-to-die links out, and ``python -m packaging_flow.sheet_handout
-<file.chiplet>`` writes a handout folder beside it, named by its stem, with
-the die symbol library and an empty KiCad project. Draw the links in a copy of
-that folder; ``edit <file.chiplet> --sheet <saved .kicad_sch>`` then writes
-them into the file with no run.
+<file.chiplet>`` writes a handout folder beside it, named by its stem. The
+folder holds the die and system symbol libraries and a KiCad project whose
+sheet already draws what the file states: the dies placed, the rails and the
+external pads wired, and the pins of the links left free. Draw the links in a
+copy of the file's folder, since KiCad writes its own files beside the sheet;
+``edit <file.chiplet> --sheet <saved .kicad_sch>`` then writes them into the
+file with no run.
 
 From an editor
 --------------

@@ -185,7 +185,7 @@ layer definitions, the same ``drc_rules`` hash and the same logger.
 The decks
 ~~~~~~~~~
 
-Twenty-one decks are selectable. Twenty of them run when you pass no
+Twenty-two decks are selectable. Twenty-one of them run when you pass no
 ``--deck``; ``density`` is skipped by default.
 
 .. list-table::
@@ -254,6 +254,10 @@ Twenty-one decks are selectable. Twenty of them run when you pass no
       - 6.11
       - MIM width, space, enclosures, per-device min and max area, via
         coverage, total area
+    * - ``tfr``
+      - none
+      - Thin film resistor width and length window, space, Via4 enclosure by
+        the film and by Metal5, and space to Metal4, drawn or fill
     * - ``metalslits``
       - 7.3
       - Slit size and coverage on wide metal plates
@@ -262,7 +266,8 @@ Twenty-one decks are selectable. Twenty of them run when you pass no
       - Local back etch size, spacing, keep-outs
     * - ``density``
       - (opt-in)
-      - Global and local metal, slit and LBE density
+      - Global and local metal, slit and LBE density, and the global
+        thin film resistor density
 
 .. code-block:: bash
 
