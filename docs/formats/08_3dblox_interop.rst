@@ -105,8 +105,8 @@ target and are dropped deliberately, not by accident.
       - See the flip section below.
     * - ``orientation: face_down``
       - none
-      - Deliberately unmapped. An exporter that needs it must pin and verify
-        its own convention.
+      - Not a value of the format. Flip-chip mounting is written
+        ``flip_chip``, so there is nothing to map.
     * - ``rotation.z``
       - ``R0`` / ``R90`` / ``R180`` / ``R270``
       - **Only multiples of 90 degrees.** Any other angle must fail the export
@@ -275,10 +275,9 @@ orientation-plus-anchor composition. Do not assume the mirror axes agree. In
 practice this means pre-mirroring bump coordinates in x for ``flip_chip`` dies,
 because the target's flipped orientation leaves bump x and y unchanged.
 
-``face_down`` records a distinct mounting intent whose geometric realisation
-the format deliberately leaves to the writer, so it is left unmapped for the
-same reason. An exporter that needs it must pin an explicit composition and
-verify pad positions against it.
+``face_down`` is not a value of the format, which defines only ``face_up`` and
+``flip_chip``, so it has no mapping, and an exporter refuses it as it refuses
+any other unknown value.
 
 Physical thickness has one source
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
