@@ -279,11 +279,9 @@ The ``.chiplet`` orientation and the rotation quarter compose into a **single**
       - any
       - rejected
 
-``face_down`` records a distinct mounting intent whose 2D realisation the
-``.chiplet`` format deliberately leaves to the writer. It is not a canonical
-orientation token, so mapping it would mean pinning a convention the format
-does not fix, and a wrong guess here silently mirrors an entire die. The
-exporter rejects it and tells you to use ``flip_chip``. Any orientation value
+``face_down`` is not a value of the ``.chiplet`` format: flip-chip mounting is
+written ``flip_chip``. The exporter rejects it and tells you to use
+``flip_chip``. Any orientation value
 other than ``face_up`` or ``flip_chip`` is also rejected. An absent
 ``orientation`` is read as ``face_up``, which is the format's own default.
 
