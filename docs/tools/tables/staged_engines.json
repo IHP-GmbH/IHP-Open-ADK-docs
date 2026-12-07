@@ -6,22 +6,22 @@
   },
   "chiplet-cosim": {
     "distribution": "chiplet-cosim",
-    "ref": "1b591d3de9d0aaa147227617246b3f9e6e53fb16",
+    "ref": "fd07d4bb50623d17f460eb0ce696935aced4f802",
     "version": "0.1.0"
   },
   "chiplet-flow": {
     "distribution": "chiplet-die-flow",
-    "ref": "58a6188d9d44f600b01b1384d23d8aade14efbba",
+    "ref": "1245f830bee7e480b8c0814c79d57f5ef3762589",
     "version": "0.1.0"
   },
   "interposer-pnr": {
     "distribution": "interposer-pnr",
-    "ref": "d58055d609f30df9e5d519944aa51f2ded1db5fd",
+    "ref": "2a71f53e0c4885fabb2603c6a058278183aa9527",
     "version": "0.6.0.dev0"
   },
   "packaging-flow": {
     "distribution": "packaging_flow",
-    "ref": "3ee518c59c7a305134637c2e94404e548e9c822d",
+    "ref": "ef7d0ceab855da44d3b80a5b271a5b8e92b813be",
     "version": "0.1.0"
   }
 }
