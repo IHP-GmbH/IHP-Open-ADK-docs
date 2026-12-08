@@ -566,6 +566,26 @@ one. Output from version 0.1.0:
 Each VS Code task is labelled ``Flow: <verb>`` and runs the command on its
 line. A task has no terminal, so ``Flow: sign`` signs only from a request file.
 
+Sharing a saved state
+---------------------
+
+``packaging-flow state`` saves a run as a state, and lists, shows, checks or
+deletes the saved states. Two of its commands take a saved state from one
+workspace to another: ``state export`` writes it out of a workspace's store,
+and ``state import`` adds it to another workspace's store. Each
+command has two forms, one for a file you send to another person and one for a
+folder your team shares. The table quotes each command's help, with its two
+forms side by side and an example of each.
+
+.. include:: /tools/_state_share.inc
+
+The arguments of both commands:
+
+.. csv-table::
+    :file: tables/state_share_arguments.csv
+    :header: "Argument", "Command", "What it gives"
+    :widths: 16 18 66
+
 Exit codes and messages
 -----------------------
 
