@@ -908,13 +908,13 @@ separately for the tools that need it:
       - Notes
     * - ``libs.tech/openems/openems_intm4tm2/workflow/INTM4TM2.xml``
       - openEMS
-      - 250 um Si carrier at 2.0 S/m (default)
+      - 250 um Si carrier at 0.025 S/m (default)
     * - ``libs.tech/openems/openems_intm4tm2/workflow/INTM4TM2_nosub.xml``
       - openEMS
       - No lossy substrate, 2 um SiO2 spacer
     * - ``libs.tech/palace/workflow/INTM4TM2.xml``
       - Palace
-      - 250 um Si carrier at 2.0 S/m, backside ground sheet
+      - 250 um Si carrier at 0.025 S/m, backside ground sheet
     * - ``libs.tech/palace/workflow/INTM4TM2_nosub.xml``
       - Palace
       - No substrate
@@ -924,9 +924,9 @@ separately for the tools that need it:
 
 The carrier thickness in the substrate variants is ``substrate.thickness_um``
 of ``libs.tech/intm4tm2_stack.json``, and the PDK's own tests fail when the
-two disagree. The carrier conductivity is the public SG13G2 substrate value,
-because the interposer carrier's resistivity is not specified yet. Change the
-``Substrate`` conductivity in the XML if your carrier is high-resistivity.
+two disagree. The carrier is high-resistivity silicon, 4000 ohm cm
+(0.025 S/m). For a carrier of another resistivity, change the ``Substrate``
+conductivity in your copy of the XML.
 
 ``libs.tech/parasitics/routed_load.py`` reads one route's wires and bumps, as
 interposer-pnr writes them, and gives each named net a capacitance meant to sit
