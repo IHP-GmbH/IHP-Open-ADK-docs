@@ -39,9 +39,7 @@ localized backside etch (LBE).
     thin-film resistor between Metal4 and Metal5, the MIM capacitor between Metal5
     and TopMetal1, and the top passivation. The dielectric constants and layer
     thicknesses are the typical-corner values published in the PDK extraction
-    stackup, with one exception. The figure draws the oxide under Metal4 as
-    600 nm; the stackup gives 640 nm, and the table below uses that value.
-    Cu-pillar bumps are interconnect elements attached into the pad
+    stackup. Cu-pillar bumps are interconnect elements attached into the pad
     openings, not part of the fabrication stack.
 
 Three consequences follow, and they explain most of the PDK.
