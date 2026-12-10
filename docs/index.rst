@@ -9,6 +9,7 @@ IHP Open Assembly Design Kit (ADK)
     :caption: Using the ADK
 
     quickstart
+    routes
     from_scratch
     examples
     intro
@@ -102,6 +103,8 @@ roadmap and the references.
       - Read
     * - Get running in four steps
       - :doc:`quickstart`
+    * - Choose between a packaging-flow run and drawing the board yourself
+      - :doc:`routes`
     * - Design a system, run it, and review and sign its checkpoints
       - :doc:`from_scratch`
     * - Understand the problem and the approach
