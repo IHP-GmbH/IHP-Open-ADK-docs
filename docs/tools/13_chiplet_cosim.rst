@@ -79,8 +79,9 @@ root from ``COSIM_GF180_ROOT`` and from nothing else. The image sets both.
 Further reference
 -----------------
 
-The staged tree's ``docs/`` folder holds the rest: ``usage.md`` for the common
+The ADK-Tools image holds the engine's own notes in
+``/opt/adk-tools/staging/chiplet-cosim/docs/``: ``usage.md`` for the common
 paths through the commands, ``commands.md`` for every command and argument,
 ``reference.md`` for what each command does in detail, its exits and the
-verdict record's contract, ``cosim-setup.md`` and ``cosim-readings.md`` for
-mixed-signal cases, and ``DEVELOPMENT.md`` for the test suite.
+verdict record's contract, and ``cosim-setup.md`` and ``cosim-readings.md``
+for mixed-signal cases.

@@ -9,6 +9,7 @@ IHP Open Assembly Design Kit (ADK)
     :caption: Using the ADK
 
     quickstart
+    routes
     from_scratch
     examples
     intro
@@ -91,7 +92,8 @@ The site has three parts. Using the ADK is for the people who design a system
 with it: circuit and system designers, and system architects. Reference holds
 the formats, the rules and each tool's commands, for every reader. Developing
 the ADK is for the people who build and extend the tools, and holds a section
-of its own for teams that add a technology.
+of its own for teams that add a technology. A fourth group, Project, holds the
+roadmap and the references.
 
 .. list-table::
     :header-rows: 1
@@ -101,6 +103,8 @@ of its own for teams that add a technology.
       - Read
     * - Get running in four steps
       - :doc:`quickstart`
+    * - Choose between a packaging-flow run and drawing the board yourself
+      - :doc:`routes`
     * - Design a system, run it, and review and sign its checkpoints
       - :doc:`from_scratch`
     * - Understand the problem and the approach

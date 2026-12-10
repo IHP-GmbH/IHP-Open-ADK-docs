@@ -261,8 +261,9 @@ The assembly, then the external interface, each one resume and one signature:
 A signature is a review, not a qualification: it says you looked at what the
 checkpoint names, and it signs off neither DRC nor LVS. Away from a terminal a
 checkpoint is signed from an answers file instead, recorded as signed by a
-script, as :doc:`/tools/10_packaging_flow` describes.
-:doc:`/flow/06_verification_stages` says what each checkpoint reads.
+script, as :doc:`/tools/10_packaging_flow` describes. Its section
+:ref:`tools/10_packaging_flow:Checkpoints and signatures` describes the four
+checkpoints and how each is signed.
 
 7. Read the result, change, run again
 -------------------------------------
@@ -363,8 +364,8 @@ Where to go next
 - :doc:`/tools/10_packaging_flow` for every command used above.
 - :doc:`/tools/12_chiplet_flow` for the die flow: ``pad-frame``, and building a
   die from its RTL.
-- :doc:`/flow/06_verification_stages` for the four checkpoints and what each
-  one reads.
+- :ref:`tools/10_packaging_flow:Checkpoints and signatures` for the four
+  checkpoints and how each is signed.
 
 This is a preview release. No assembly here has been fabricated, and no verdict
 is a sign-off for fabrication.

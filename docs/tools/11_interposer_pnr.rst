@@ -289,7 +289,8 @@ Codes 0 to 4 are never renumbered. A non-zero exit prints one line;
 Further reference
 -----------------
 
-The repository's ``docs/`` folder holds the rest: ``usage.md`` for the
-commands and their inputs, ``cli-reference.md`` for every option,
-``PDK_CONTRACT.md`` for writing a descriptor, ``limits.md`` for what the engine
-does not do, and ``DEVELOPMENT.md`` for the test suite and its frozen inputs.
+The ADK-Tools image holds the engine's own notes in
+``/opt/adk-tools/staging/interposer-pnr/docs/``: ``usage.md`` for the commands
+and their inputs, ``cli-reference.md`` for every option, and ``limits.md`` for
+what the engine does not do. A team that brings an interposer technology to
+the engine writes its routing descriptor, as :doc:`/technology` describes.
