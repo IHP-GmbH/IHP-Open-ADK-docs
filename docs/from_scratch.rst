@@ -244,9 +244,8 @@ and the GDS, runs the interposer DRC, and halts at the interposer checkpoint:
 
 .. include:: /_blocks/typical_01_two_die_minimal/readme-4e.inc
 
-Open the board in KiCad and read the DRC margins, then sign. Look, and close
-without saving: the signature binds the board's bytes, and the run reads the
-board under its own folder, never the review copy.
+Open the interposer's layout in KLayout and read the DRC margins, then sign.
+The layout is the interposer GDS the run drew from its routed geometry.
 
 .. include:: /_blocks/typical_01_two_die_minimal/readme-5a.inc
 
@@ -277,7 +276,7 @@ readers:
 one row per stage; ``verify``, the verdict in words with its reasons; the
 review folder, ``runs/<UTC time>/review/``, with the run's files by checkpoint
 and a list naming each file and its digest; and the counts: nets, endpoints,
-findings, violations, copper.
+findings, violations, metal routing.
 
 **Look at** ``verify`` first. On this example it ends
 |typical-01-verify-expected| by design: both dies
