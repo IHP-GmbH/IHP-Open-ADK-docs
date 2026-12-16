@@ -163,7 +163,9 @@ with a ``GatePending`` line that names the gate and the command that signs it.
 A halt is not a failure. A later run of the same design reuses a gate's
 signature while what it signed is unchanged: ``map`` names each gate it reused
 and the run that signed it, and the run halts at the first gate whose signature
-no longer holds. The external gate keys the terminal map by its content, not
+no longer holds. With ``run --reuse-from <earlier run>``, a run also takes
+each die's build from that run when nothing the build reads has changed, and a
+build that cannot be reused runs again and says why. The external gate keys the terminal map by its content, not
 its raw bytes, so a run in another folder keeps that gate's key.
 
 .. code-block:: bash
