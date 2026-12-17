@@ -163,9 +163,7 @@ with a ``GatePending`` line that names the gate and the command that signs it.
 A halt is not a failure. A later run of the same design reuses a gate's
 signature while what it signed is unchanged: ``map`` names each gate it reused
 and the run that signed it, and the run halts at the first gate whose signature
-no longer holds. With ``run --reuse-from <earlier run>``, a run also takes
-each die's build from that run when nothing the build reads has changed, and a
-build that cannot be reused runs again and says why. The external gate keys the terminal map by its content, not
+no longer holds. The external gate keys the terminal map by its content, not
 its raw bytes, so a run in another folder keeps that gate's key.
 
 .. code-block:: bash
@@ -242,6 +240,59 @@ The assembly review opens it (checklist item 3.1), and the assembly signature
 binds it. A run signed at version 1 binds the review schematic instead. A name
 the picture cannot hold stops the run at that row (``refused (undrawable_text)``) and says what
 to rename. A sheet larger than 8 MiB is still written, with a warning.
+
+Reuse steps of an earlier run
+-----------------------------
+
+A run can take steps from an earlier run instead of running them again. Name
+the earlier run's folder, or a saved state (:ref:`tools/10_packaging_flow:Sharing a saved state`),
+with ``--reuse-from``:
+
+.. code-block:: bash
+
+    packaging-flow run system.chiplet --reuse-from runs/<stamp>
+
+In this version a run can take two kinds of step: the bump step, and each
+die's build. A step is taken when its inputs, tools and settings are the same
+as in the earlier run; a die's build is taken when nothing the build reads has
+changed. A taken step's results are copied, each checked against the earlier
+run's, and the run records where they came from. Every other step runs.
+
+A step runs again when anything it reads has changed, or when ``--rerun
+<step>`` names it (repeat the option for more steps). A build that cannot be
+reused runs again and says why, for example when a tool it names is not in
+the image's tool table. An earlier run of the same project at another path
+gives nothing to take. ``packaging-flow reuse-report $RUN --from <earlier
+run>`` reads the two runs and says, step by step, how their records compare.
+
+When a run took steps, the sheet of every gate it asks you to sign carries one
+line that says so. From an earlier run folder it reads:
+
+.. code-block:: text
+
+    Some steps of this run were not run again: {n} taken from run {run_id}, written by packaging-flow {version} with tool table {table_hash}. Their results are that run's. Sign only if you trust where they came from.
+
+From a saved state:
+
+.. code-block:: text
+
+    Some steps of this run were not run again: {n} taken from saved state {label} (hash {state_hash}), saved from run {run_id}, written by packaging-flow {version} with tool table {table_hash}. Their results are that run's. Sign only if you trust where they came from.
+
+To stop a run after a step and continue it later, name the step with
+``--stop-after``:
+
+.. code-block:: bash
+
+    packaging-flow run system.chiplet --stop-after <step>
+    packaging-flow resume $RUN
+
+The run stops once that step has finished, exits 30, and prints "the run
+stopped after <step>, as asked; resume continues it." ``resume`` continues
+from the next step, as from any halt. A step the run does not have is refused
+with the run's steps in order, and the last step cannot be named, since
+stopping there is finishing. A resumed run finds the earlier run it took steps
+from again; if that run is no longer under the project's runs folder, name it
+with ``resume --reuse-from``.
 
 A project's review texts
 ------------------------
