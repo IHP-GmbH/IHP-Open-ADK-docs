@@ -258,10 +258,15 @@ as in the earlier run; a die's build is taken when nothing the build reads has
 changed. A taken step's results are copied, each checked against the earlier
 run's, and the run records where they came from. Every other step runs.
 
+A run that took a die's build does not claim it built every die: ``verify``
+exits 1 and says which die was taken and from which run. This is not a
+failure.
+
 A step runs again when anything it reads has changed, or when ``--rerun
 <step>`` names it (repeat the option for more steps). A build that cannot be
-reused runs again and says why, for example when a tool it names is not in
-the image's tool table. An earlier run of the same project at another path
+reused runs again. Its row in the run's record says why, for example when a
+tool it names is not in the image's tool table; ``reuse-report`` prints the
+same reason. An earlier run of the same project at another path
 gives nothing to take. ``packaging-flow reuse-report $RUN --from <earlier
 run>`` reads the two runs and says, step by step, how their records compare.
 
