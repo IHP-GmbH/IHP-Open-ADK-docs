@@ -716,6 +716,23 @@ the same and a board property shadowing a text variable would break parity. And
 the HyperLynx writer needs to walk the physical stackup, which is why the fork
 exposes ``BOARD_STACKUP`` to SWIG at all. See :doc:`/tools/01_kicad_adk_mod`.
 
+.. _chiplet_export_refusal_ids:
+
+Refusal ids
+-----------
+
+When the export refuses a run, it names the reason with an id in capitals. The
+table lists the ids the plugin's source names, from the plugin's own catalog
+``plugins/chiplet_export/refusals.json`` at the version this site pins. An id
+that comes from the technology package's validator carries the validator's
+wording. A newer validator can add an id that the export passes on as it
+stands; such an id is not in the table.
+
+.. csv-table::
+    :header: "Id", "Meaning"
+    :widths: 40, 60
+    :file: tables/export_refusals.csv
+
 Troubleshooting
 ---------------
 
@@ -756,11 +773,8 @@ Troubleshooting
         board.
     * - "Export report refused: ... unsupported round_trip version"
       - The report is newer than the plugin reads. Update the plugin.
-    * - ``PACKAGE_MANIFEST_MISSING``
-      - ``INTERPOSER_PDK_ROOT`` points at a tree without
-        ``libs.tech/adk/technology.json``, often the SG13G2 die PDK or an
-        OpenIntM4TM2 checkout older than v2026.11. Point it at an OpenIntM4TM2
-        checkout of v2026.11 or later, or unset it.
+    * - A refusal id in capitals
+      - :ref:`chiplet_export_refusal_ids` says what each id means.
     * - "ERROR: track ends refused" in the log
       - Two nets' wires touch on one layer once their ends are drawn square.
         Widen the clearance at the places it names; see
