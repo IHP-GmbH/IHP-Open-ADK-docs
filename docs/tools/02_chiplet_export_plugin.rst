@@ -724,9 +724,8 @@ Refusal ids
 When the export refuses a run, it names the reason with an id in capitals. The
 table lists the ids the plugin's source names, from the plugin's own catalog
 ``plugins/chiplet_export/refusals.json`` at the version this site pins. An id
-that comes from the technology package's validator carries the validator's
-wording. A newer validator can add an id that the export passes on as it
-stands; such an id is not in the table.
+that the technology package's validator also uses carries the validator's
+wording.
 
 .. csv-table::
     :header: "Id", "Meaning"
