@@ -174,6 +174,11 @@ PUBLISHED = [
          readers=[("tools", "bin/adk-verify-chiplet-artifacts"),
                   ("studio", "scripts/run-gate.sh")],
          needle="sg13g2.lyp", page="tools/03_gds2kicad"),
+    dict(name="Refusal ids of the KiCad export", owner="plugin", path="plugins/chiplet_export/refusals.json",
+         version="version",
+         readers=[("plugin", "plugins/chiplet_export/tests/test_refusal_catalog.py")],
+         note="This site writes the export page's refusal-id table from it.",
+         page="tools/02_chiplet_export_plugin"),
 ]
 
 # Per-design files: one is written for each die or assembly and read downstream.
