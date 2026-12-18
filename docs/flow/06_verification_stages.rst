@@ -277,6 +277,10 @@ the tolerance: the producer's collision auto-resolve moved that bump away from
 its pad deliberately, so the deviation is expected and must not fail the check.
 A bare flag with no magnitude cannot bound the excuse and does not demote.
 
+A shifted bump means that the die's pads are closer than its attachment
+method asks, and packaging-flow refuses such a die
+(:doc:`/adk/08_pads_vs_pillars`).
+
 **What it proves.** That the correspondence between die pads and interposer
 pillars holds pad by pad and name by name, in the same frame both sides declare.
 
