@@ -15,3 +15,4 @@
 "Interposer fill closure","``libs.tech/klayout/python/fill_closure.py`` in OpenIntM4TM2","none","the owner's release tag","Chiplets-KiCad-Plugin",":doc:`/flow/05_hyp_to_gds`"
 "Interposer KiCad board templates","``libs.tech/kicad`` in OpenIntM4TM2","none","the owner's release tag","ADK-Tools, interposer-pnr",":doc:`/flow/03_interposer_design`"
 "Layer sheets for the GDS to KiCad conversion","``pdks`` in gds2kicad","none","the owner's release tag","ADK-Tools, chiplet-studio",":doc:`/tools/03_gds2kicad`"
+"Refusal ids of the KiCad export","``plugins/chiplet_export/refusals.json`` in Chiplets-KiCad-Plugin","none","``version`` 1","Chiplets-KiCad-Plugin. This site writes the export page's refusal-id table from it.",":doc:`/tools/02_chiplet_export_plugin`"
