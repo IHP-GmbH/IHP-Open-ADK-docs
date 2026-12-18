@@ -773,6 +773,11 @@ Troubleshooting
         board.
     * - "Export report refused: ... unsupported round_trip version"
       - The report is newer than the plugin reads. Update the plugin.
+    * - ``PACKAGE_MANIFEST_MISSING``
+      - ``INTERPOSER_PDK_ROOT`` points at a tree without
+        ``libs.tech/adk/technology.json``, often the SG13G2 die PDK or an
+        OpenIntM4TM2 checkout older than v2026.11. Point it at an OpenIntM4TM2
+        checkout of v2026.11 or later, or unset it.
     * - A refusal id in capitals
       - :ref:`chiplet_export_refusal_ids` says what each id means.
     * - "ERROR: track ends refused" in the log
