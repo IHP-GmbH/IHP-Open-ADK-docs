@@ -31,6 +31,7 @@ preprocess:
 	$(PYTHON) scripts/check_validation_rules.py
 	$(PYTHON) scripts/check_bump_mirror.py
 	$(PYTHON) scripts/gen_example_blocks.py
+	$(PYTHON) scripts/gen_export_refusals.py
 	$(PYTHON) scripts/gen_shared_data.py
 	$(PYTHON) scripts/gen_state_help.py
 
