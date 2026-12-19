@@ -338,6 +338,10 @@ later pad-to-pillar check can tell an intentional shift from a real
 misalignment. Residual violations are reported and the run continues, with the
 complete report persisted to ``<stem>_cupillar_drc.json``.
 
+A shifted bump means that the die's pads are closer than its attachment
+method asks, and packaging-flow refuses such a die
+(:doc:`/adk/08_pads_vs_pillars`).
+
 Why a missing pillar generator is fatal
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
