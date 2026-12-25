@@ -175,6 +175,14 @@ and the run that signed it, and the run halts at the first gate whose signature
 no longer holds. The external gate keys the terminal map by its content, not
 its raw bytes, so a run in another folder keeps that gate's key.
 
+In a new run, a change to the connections that moves no wire and renames no net
+keeps the interposer's signature; the assembly has to be signed again. If the
+change moves a wire or renames a net, both have to be signed again. These lines
+also ask for both signatures again, even when no wire moves: the position,
+thickness and attachment of a die; the interposer, its technology registry and
+its devices; the settings for the route and for the fill; and the width or
+current stated for a supply.
+
 .. code-block:: bash
 
     packaging-flow map $RUN
