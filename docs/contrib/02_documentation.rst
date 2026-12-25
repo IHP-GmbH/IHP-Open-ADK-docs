@@ -130,7 +130,8 @@ quote. Never edit the generated files: they are overwritten on every build.
         with the few passages this site words in another way held in the script.
         It fails when one of those passages changed in the source. Without a
         checkout of chiplet-cosim, as in the public build, the committed page
-        is left as it is.
+        is left as it is, and the script fails when that page is missing or
+        names another commit.
     * - ``check_validation_rules.py``
       - Nothing. It fails when the validation rules on
         :doc:`/formats/01_chiplet` drift from the specification's numbering.

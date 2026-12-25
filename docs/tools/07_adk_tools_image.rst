@@ -263,7 +263,7 @@ build never produces an untested image.
         ngspice model files a transistor-level co-simulation reaches.
     * - ``gf180mcu-sheet``, ``gf180mcu-models``, ``gf180mcu-decks``,
         ``gf180mcu-pdk``
-      - The gf180mcuD layer sheet, ngspice models and rule decks at
+      - The gf180mcuD layer sheet, ngspice models, rule decks and cell views at
         ``GF180MCU_REF``, for GF180MCU dies in a system.
     * - ``tools``
       - The end of the upper part: the runtime packages, KiCad, the libraries,

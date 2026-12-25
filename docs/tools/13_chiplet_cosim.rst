@@ -77,9 +77,10 @@ run it:
     chiplet-cosim run <cosim.yaml> --document <system.chiplet> --work <folder>
 
 ``validate`` writes nothing. ``run`` works on a copy of the case's folder, in a
-new folder under the one ``--work`` names, and prints one ``VERDICT`` line. It
-exits 0 when the tests pass, 1 when one finds the design wrong, and 2 when there
-is no verdict.
+new folder under the one ``--work`` names, and prints one ``VERDICT`` line, or
+``LOCK refused`` and the reason when it does not accept the files. It exits 0
+when the tests pass and 1 when one finds the design wrong. Any other code means
+that there is no verdict.
 
 ``chiplet-cosim --help`` lists the other commands, among them drawing the dies
 as an Xschem sheet and reading an edited sheet back.
