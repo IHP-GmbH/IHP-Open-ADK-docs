@@ -35,10 +35,13 @@ What you can simulate
 ---------------------
 
 - **RTL** simulation works.
-- **Gate-level** simulation works with the sg13g2 standard cells, alone or
-  together with the gf180mcu 7t5v0 standard cells. The only flip-flops it
-  accepts are ``sg13g2_dfrbpq_1`` and ``gf180mcu_fd_sc_mcu7t5v0__dffsnq_1``; a
-  netlist with any other flip-flop or latch ends as inconclusive.
+- **Gate-level** simulation with ``cosim run`` works with the sg13g2 standard
+  cells, alone or together with the gf180mcu 7t5v0 standard cells. The only
+  flip-flops it accepts are ``sg13g2_dfrbpq_1`` and
+  ``gf180mcu_fd_sc_mcu7t5v0__dffsnq_1``; a netlist with another flip-flop, a
+  latch or a clock gate ends as inconclusive. With both libraries, the name of
+  the sg13g2 die's top cell must come before the gf180mcu die's in alphabetical
+  order; otherwise the run ends as inconclusive.
 - **Mixed** simulation (Verilog together with SPICE) does not work in any
   release yet: the run ends as inconclusive before ngspice starts.
 
