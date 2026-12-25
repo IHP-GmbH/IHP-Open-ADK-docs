@@ -51,11 +51,9 @@ WRITTEN_FROM = re.compile(r"^([0-9a-f]{40})\. Do not edit by hand\.$", re.MULTIL
 TITLE = "# Mixed simulation: Verilog and SPICE dies together\n"
 STATUS = """
 ```{eval-rst}
-.. include:: /common.inc
-
 .. warning::
-   Mixed simulation is part of a |current-status| at alpha maturity: the keys
-   and the messages may change between versions. A pass covers the simulated
+   Mixed simulation is part of a **Preview Release** at alpha maturity: the
+   keys and the messages may change between versions. A pass covers the simulated
    behaviour of the files the run read. It says nothing about the accuracy of
    the device models or about other corners.
 
