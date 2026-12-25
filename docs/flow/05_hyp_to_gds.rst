@@ -69,7 +69,8 @@ Die layouts
     already carries.
 
 Optional sidecars
-    ``--tech-json`` for the interposer via parameters, ``--pad-locations`` for
+    ``--tech-json`` to read the via rules from a file other than the interposer
+    PDK's own, ``--pad-locations`` for
     per-die pin lists that drive Cu-pillar generation, ``--io-pads`` for
     external I/O pad geometry (its nets already in the planner's names, which
     the converter never renames; the plugin and
@@ -238,9 +239,22 @@ the converter compares the wires of every pair of nets on each layer.
 If any touch or overlap it stops with ``ERROR: track ends refused:``, followed
 by one line per place naming the layer, the two nets and the box where they
 meet, and the advice to widen the clearance there. On a board that passes its
-own clearance check, such a touch comes from a square end. Only wires are
-compared: an end that reaches another net's pad, via or die metal is not
-checked here, since the export runs no LVS. That is left to an LVS on the GDS.
+own clearance check, such a touch comes from a square end. This check compares
+wires only. An end that reaches another net's pad or die metal is not checked
+here, since the export runs no LVS. That is left to an LVS on the GDS.
+
+The metal of a via is checked too. It can be larger in the GDS than its pad on
+the board, and it lies on every layer between the via's ends. Before writing
+anything, the converter compares it with the tracks, pads and vias of every other
+net, and refuses where it touches one or is closer than the interposer PDK's
+minimum space. The message names the via, the other net and the layer.
+``reports/<board>_via_check.json`` records what the check covered and what it
+could not judge.
+
+The export also compares the board with its file, because KiCad can change a via
+or a net while it loads a board. A via that KiCad made deeper, or a net that it
+changed, is refused. Once such a board is saved in KiCad, the file holds the
+change and the export can no longer tell.
 
 Vias come from the base PDK's own PCells
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -279,8 +293,11 @@ prints that PCells are unavailable and draws the vias from plain rectangles.
 The fallback is deliberately not a single oversized box. It uses the same array
 formula as the PCell path, draws an n by n array of PDK-sized cuts per via
 level, and gives every metal of the span a landing pad enclosing its adjacent
-arrays by the PDK enclosure, with the numbers taken from
-``interposer_tech_default.json`` when ``--tech-json`` supplies it. Cuts without
+arrays by the PDK enclosure. The numbers come from the interposer PDK's
+``interposer_tech_default.json``, the file its DRC decks read, or from the file
+``--tech-json`` names; there are no built-in values. An export is refused when a
+rule is missing there, or when the ``via_stack`` cell does not follow those
+rules. Cuts without
 a landing pad would be enclosure violations, and a metal transition that no via
 pair covers is refused outright instead of drawing floating landing pads.
 

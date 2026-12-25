@@ -560,7 +560,10 @@ them are a connection to a component that is neither a die nor a carrier, a
 pin the component does not have, a pad whose netlist net and ``io_pads`` net
 disagree, a pad ``io_class`` outside the format's vocabulary, a pad whose size is missing, not square or not a
 whole number of micrometres, a pad id that is also a component id or another
-pad's, and a die that states no top cell. ``--check`` exports the sheet's
+pad's, and a die that states no top cell. A device on the carrier is not drawn:
+a line below the drawing names it, and the report lists it under
+``carrier_devices_not_drawn``. One that is on a net is refused, since the sheet
+would lose that connection. ``--check`` exports the sheet's
 netlist with ``kicad-cli`` and compares it with the ``.chiplet``. It reads
 the pads back as the connectivity reader does, so two symbols under one
 Reference, and a pad that does not fold, are reported as differences. The exit

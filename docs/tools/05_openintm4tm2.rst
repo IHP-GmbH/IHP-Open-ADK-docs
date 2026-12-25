@@ -463,15 +463,23 @@ LVS
 
 ``tech/lvs/intm4tm2.lvs``, driven by ``tech/lvs/run_lvs.py``, extracts
 metal-stack connectivity, names nets from text labels, and reports opens and
-shorts. MIM capacitors are extracted as ``cap_cmim`` devices: bottom plate on
+shorts. The deck runs flat whatever ``--run_mode`` says. MIM capacitors are extracted as ``cap_cmim`` devices: bottom plate on
 Metal5, top plate on TopMetal1 through the ``Vmim`` via array, with parameters
-``w``, ``l``, ``A``, ``P`` and parallel multiplicity ``m``.
+``w``, ``l``, ``A``, ``P`` and parallel multiplicity ``m``. The inductors
+``inductor2`` and ``inductor3`` and the thin film resistor ``tfr`` are extracted
+from the shapes their PCells draw, and a damaged one is reported as
+``Device ERROR``. The resistance and inductance of the wires are not covered.
+
+``run_lvs.py`` exits 0 when the LVS passes, 1 when it found something wrong in
+the layout or a difference to the netlist, and 2 when it could not decide, for
+example when no net has a label.
 
 .. note::
-   In this release the deck does not run on an exported interposer: it stops with
-   "Netlist contains more than a single top circuit",
-   because the pinless pad and pillar cells extract as extra top circuits. The
-   LVS this release supports on an assembly is ``assembly-lvs``, below.
+   A label on the text layer of a metal names a net of the whole layout, in a
+   placed cell too. Do not put port names of a reusable cell there: placed on
+   different nets, the cell gives opens and shorts.
+
+The LVS this release supports on an assembly is ``assembly-lvs``, below.
 
 A reference netlist is optional. When one is given, KLayout's netlist compare
 runs in strict port mode in addition to the label checks, so a device terminal
@@ -514,10 +522,25 @@ way the SG13G2 open PDK serves its own pycell library.
         the ``copperpillar`` DRC tolerances assume.
     * - ``cmim``
       - ``w``, ``l`` (default ``6.99u``), ``C`` and ``Calculate`` for
-        capacitance-driven sizing
+        capacitance-driven sizing. A size the DRC would reject draws nothing
+        and prints why.
       - MIM 36/0 plate, Metal5 67/0 bottom plate, TopMetal1 126/0 top plate,
-        ``Vmim`` 129/0 via array, TEXT 63/0 labels. Ported from the SG13G2 open
-        PDK cell and pinned XOR-identical to it by test.
+        ``Vmim`` 129/0 via array, the terminals ``PLUS`` 126/2 and ``MINUS``
+        67/2, TEXT 63/0 labels. Ported from the SG13G2 open PDK cell.
+    * - ``tfr``
+      - ``w``, ``l`` (default ``2.5u`` x ``3.5u``, the smallest),
+        ``contactRows`` (default 1, the only value the LVS takes)
+      - ThinFilmRes 146/0 film with ``Via4`` rows and a Metal5 landing at each
+        end, terminals ``PLUS`` and ``MINUS`` on Metal5 pin 67/2.
+    * - ``inductor2``, ``inductor3``
+      - ``w`` (default ``2u``), ``s`` (``2.1u``), ``d`` (inner diameter),
+        ``nr_r`` (turns, always even for ``inductor3``)
+      - Octagonal spiral on TopMetal2 134/0 with its crossings on TopMetal1
+        126/0. ``inductor3`` has a centre tap. There is no simulation model
+        yet. The inductance the cell's dialog shows is a rough estimate and can
+        be tens of percent too high for small coils. ``packaging-flow
+        device-facts`` shows a value calculated from the drawn geometry, with
+        its conditions.
     * - ``bondpad``
       - ``shape`` (octagon, square, circle), ``padType`` (bondpad or probepad),
         ``diameter`` (default ``80u``), ``topMetal``, ``bottomMetal``,

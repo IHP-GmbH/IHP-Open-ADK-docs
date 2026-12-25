@@ -147,7 +147,7 @@ PUBLISHED = [
          readers=[("tools", "bin/adk-verify-carrier-drc"),
                   ("plugin", "plugins/chiplet_export/hyp_to_gds.py", "interposer_tech_default"),
                   ("packaging-flow", "profiles/intm4tm2_wire_bond_v0.json")],
-         note="The plugin reads it only when given ``--tech-json``; a normal export uses its built-in values.",
+         note="The plugin takes its via rules from it, or from the file ``--tech-json`` names.",
          page="tools/05_openintm4tm2"),
     dict(name="Interposer layer sheet", owner="interposer", path="libs.tech/klayout/tech/intm4tm2.lyp",
          readers=[("plugin", "plugins/chiplet_export/layer_map.py", '"layer_properties", "lyp"'),
@@ -381,7 +381,7 @@ COPIES = [
          after="nothing compares it with the owner's file"),
     dict(owner="spec", path="conformance/fixtures/top_level_blocks_cases.json",
          copy=("plugin", "plugins/chiplet_export/tests/fixtures/top_level_blocks_cases.json"),
-         check=("plugin", "plugins/chiplet_export/tests/test_top_level_block_grammar.py", "spec_blob_at_pin"),
+         check=("plugin", "plugins/chiplet_export/tests/test_top_level_block_grammar.py", "check_spec_carries"),
          how="byte for byte, against the sha256 the test pins, which it also checks the owner's file at the "
              "pinned commit against when a chiplet-system-spec checkout is present"),
     dict(owner="interposer-pnr", path="src/interposer_pnr/round_trip_names.py",

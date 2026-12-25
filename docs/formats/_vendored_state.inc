@@ -2,4 +2,4 @@
 
 .. |vendored-reader-state| replace:: identical to the specification's reference reader
 .. |vendored-reader-formats| replace:: 1.8
-.. |gds2kicad-vendored-reader| replace:: 1.30.0
+.. |gds2kicad-vendored-reader| replace:: 1.44.0
