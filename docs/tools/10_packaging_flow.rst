@@ -713,6 +713,30 @@ Exit codes are never renumbered:
       - A source has no placement.
     * - 24
       - ``gds-xor``: the two layouts do not draw the same geometry.
+    * - 25
+      - ``run --no-review`` finished, and every check held. Nothing is signed.
+    * - 26
+      - ``run --no-review`` finished, and some checks did not hold.
+    * - 27
+      - ``summary --check``: ``summary.md`` is missing, was written by an
+        earlier version, or a file it was written from has changed.
+    * - 28
+      - ``summary --check``: ``summary.md`` was edited.
+    * - 29
+      - A saved state is not whole.
+    * - 30
+      - The run stopped after the step ``--stop-after`` named.
+    * - 31
+      - ``edit --sheet``: the ``.chiplet`` has changed since the sheet was
+        drawn.
+    * - 32
+      - ``edit --sheet``: the sheet was never imported into the ``.chiplet``
+        and would change or remove what the file states.
+    * - 33
+      - ``edit``: what the sheet would write is listed, and nothing was
+        written.
+    * - 34
+      - The carrier devices could not be drawn.
     * - 130
       - Interrupted.
 

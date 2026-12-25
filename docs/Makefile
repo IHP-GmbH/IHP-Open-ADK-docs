@@ -30,6 +30,7 @@ preprocess:
 	$(PYTHON) scripts/gen_admission_values.py
 	$(PYTHON) scripts/check_validation_rules.py
 	$(PYTHON) scripts/check_bump_mirror.py
+	$(PYTHON) scripts/check_exit_codes.py
 	$(PYTHON) scripts/gen_example_blocks.py
 	$(PYTHON) scripts/gen_export_refusals.py
 	$(PYTHON) scripts/gen_shared_data.py

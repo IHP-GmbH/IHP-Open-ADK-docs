@@ -133,6 +133,14 @@ quote. Never edit the generated files: they are overwritten on every build.
         codes or the ``--auto-resolve-best-effort`` behaviour that
         :doc:`/tools/05_openintm4tm2` states in prose no longer hold, or when
         a test that pins those exit codes is gone.
+    * - ``check_exit_codes.py``
+      - ``tools/tables/packaging_flow_exit_codes.json``: the exit codes of
+        packaging-flow's message catalog at the commit
+        ``tools/tables/staged_engines.json`` records. It fails when the table
+        on :doc:`/tools/10_packaging_flow` misses a code, lists one twice or
+        lists one the catalog does not have. Without a checkout of
+        packaging-flow, as in the public build, it holds the page to the
+        committed file.
     * - ``check_editorial.py``
       - Nothing. Continuous integration runs it after the build. It fails when
         a published file breaks one of the `Editorial rules`_ below that a
