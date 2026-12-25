@@ -160,90 +160,23 @@ cd two_tech_loop
 chiplet-cosim run case.yaml --document unit.chiplet --work work
 ```
 
-It prints `VERDICT pass`, then a line that starts with `Not compared with the system file`, which
-[The verdict](#the-verdict) explains. To see a failing design, change `assign tx = en;` to
+It prints `VERDICT pass`, then this, which [The verdict](#the-verdict) explains:
+
+```
+Not compared with the system file: pins vdd, vss, x of die A; pins vdd, vss, x, xd, y of die B.
+The simulation used the nets that case.yaml gives them.
+```
+
+To see a failing design, change `assign tx = en;` to
 `assign tx = ~en;` in `a/core.v` and run again: the line starts with `VERDICT fail`.
 """),
     ("This is a view\nfile of the repository, for the netlist", "This is a view\nfile from the image, for the netlist"),
     ("## Simulators and environment variables\n", "(cosim_mixed_variables)=\n## Simulators and environment variables\n"),
     ("The next release of the ADK-Tools image sets all of these, so there you set nothing. Elsewhere:",
      "The ADK-Tools image sets all of these, so there you set nothing. Elsewhere:"),
-    # What follows corrects the engine's words. Each goes when its page says it.
-    ("""\
-The PDK's root is `$PDK_ROOT/ihp-sg13g2` or `$PDK_ROOT/ihp-sg13cmos5l`, and `COSIM_GF180_ROOT`
-for `gf180mcuD`. The `cosim.yaml` never names a folder outside its own.
-""", """\
-The PDK's root is `$PDK_ROOT/ihp-sg13g2` or `$PDK_ROOT/ihp-sg13cmos5l`, and `COSIM_GF180_ROOT`
-for `gf180mcuD`. The `cosim.yaml` never names a folder outside its own.
-
-The ADK-Tools image holds models for `gf180mcuD` and `ihp-sg13g2` only. For `ihp-sg13g2` these are
-the MOS, diode, resistor and capacitor models and the standard cells, without the bipolar
-transistors and the IO cells. A die in `ihp-sg13cmos5l` needs a copy of that PDK of your own.
-"""),
-    ("""\
-only in `run`. A checkout of IHP-Open-PDK holds no compiled `.osdi` files;
-`libs.tech/verilog-a/openvaf-compile-va.sh` in the PDK builds them. They must lie inside the
-PDK's folder, not behind a link that leaves it.
-
-The compiled `.osdi` files must be the ones this release was tested with, byte for byte. A run
-with a file you compiled yourself is refused, and the words name the file. Use the files that
-come with the release image.
-""", """\
-only in `run`.
-
-The compiled `.osdi` files must be the ones this release was tested with, byte for byte. A run
-with a file you compiled yourself is refused, and the words name the file. Use the four files that
-the image holds in `libs.tech/ngspice/osdi/` of `ihp-sg13g2`, which the example lists. A checkout of
-IHP-Open-PDK holds none. The files must lie inside the PDK's folder, not behind a link that leaves
-it.
-"""),
-    ("| The ports of the Verilog top module. |",
-     "| The ports of the Verilog top module. List all of them: a port that neither this list nor the "
-     "document names is left unconnected, and no message says so. |"),
-    ("`dir::` stands for the folder of the configuration. Required. |",
-     "Write each as `dir::<path>`: `dir::` stands for the folder of the configuration, and a relative "
-     "path without it is looked up from the folder you start the command in. Required. |"),
-    ("""\
-A mixed run with a `gate` die needs a cell library and flip-flops that this release was tested
-with, as a gate-level run does. Another one is refused.
-""", """\
-A mixed run takes a `gate` die only with the `gf180mcu_fd_sc_mcu7t5v0` cells, and
-`gf180mcu_fd_sc_mcu7t5v0__dffrnq_1` is the only flip-flop it accepts. This is not the list of a
-gate-level run. Any other library or flip-flop is refused as `UNSUPPORTED/engine_mixed_capability`.
-"""),
-    ("    view: gate\n    pdk: ihp-sg13g2\n", "    view: gate\n    pdk: gf180mcuD\n"),
-    ("""\
-from the netlist, and the file is checked with the reader that a run uses. This writes the file
-shown above:
-
-```sh
-""", """\
-from the netlist, and the file is checked with the reader that a run uses. This writes the file
-shown above. The example's folder holds it already, so remove it from your copy first:
-
-```sh
-cp -r /opt/adk-tools/staging/chiplet-cosim/tests/fixtures/sigma_delta .
-cd sigma_delta
-rm a/ls_up.view.json
-"""),
-    ("A crossing is a signal net with pins on two or more dies. Each one needs an entry in\n",
-     "A crossing is a net with pins on two or more dies that is not a supply net. A net of class\n"
-     "`analog` and a pin of an `opaque` die count too. Each crossing needs an entry in\n"),
-    ("on. It does not hold every node of the circuit.\n",
-     "on. It does not hold every node of the circuit. A case with none of the three has no `waves.raw`.\n"),
-    ("""\
-bench. There is no clock helper either: `start_clock`, `assert_reset`, `reset_cycle`, `params`
-and `report` of the library do not work in a mixed run. Toggle""", """\
-bench. There is no clock helper either: `clock`, `period`, `start_clock`, `assert_reset`,
-`release_reset`, `reset_cycle`, `params` and `report` of the library do not work in a mixed run. Toggle"""),
-    ("""\
-subcircuit is the die's `top_cell`: then they are compared. A pin of the document that your
-`cosim.yaml` puts on no net is named here too, and it is not in the simulation. The record lists
-""", """\
-subcircuit is the die's `top_cell`: then they are compared. For a die that has blocks, a pin of the
-document that your `cosim.yaml` puts on no net is named here too, and it is not in the simulation.
-The supply pins of a Verilog die without blocks are not simulated and not named. The record lists
-"""),
+    ("refused: finalize it first.\n",
+     "refused: use the assembly document written from it, such as the `design.chiplet` of a\n"
+     "packaging-flow run.\n"),
 )
 
 #: A label above a file's text: the example's files are named as in its folder,
