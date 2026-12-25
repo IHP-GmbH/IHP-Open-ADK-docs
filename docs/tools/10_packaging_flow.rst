@@ -94,7 +94,7 @@ A run
 The run makes a new folder, ``runs/<UTC time>/`` beside the file, prints
 ``run folder: <path>`` before its first stage, and writes its stages into
 ``run/`` inside it. A run never reuses a folder, and no command runs one chosen
-stage again: the way on is a new run. The one exception is a board whose wires
+stage again in the same run: the way on is a new run. The one exception is a board whose wires
 you edited, which ``check-board`` takes into the same run (`Editing the wires of
 a run`_).
 
@@ -577,8 +577,8 @@ route report still describe the wires the router drew.
 
 The wires you moved are in this run only. The ``system.chiplet`` holds no wires,
 so a new run routes them again. ``check-board`` works on a run of a
-``system.chiplet``, and not on one with a fill keep-out, which is made from the
-wires the flow routed.
+``system.chiplet`` that this version made. It does not work on a run with a fill
+keep-out, which is made from the wires the flow routed.
 
 To edit the board before it is checked for the first time, stop the run there
 with ``run --stop-after export``, edit it and ``resume``.

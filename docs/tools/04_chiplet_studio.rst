@@ -404,6 +404,11 @@ An assembly file can carry a ``flow:`` block that names the steps of a flow. The
 Flow Pipeline dock lists those steps. Chiplet Studio starts none of the programs
 they name: run them from a shell.
 
+.. important::
+   In v2026.12 and earlier, the Flow Pipeline panel runs the programs a file
+   names when you press its buttons. With those versions, open only files you
+   trust.
+
 .. note::
    The dock has no menu entry on purpose. It reveals itself when the loaded
    assembly defines a ``flow:`` and stays hidden otherwise, so it never presents

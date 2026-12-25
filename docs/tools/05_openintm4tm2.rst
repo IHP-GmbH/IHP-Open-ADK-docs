@@ -536,8 +536,11 @@ way the SG13G2 open PDK serves its own pycell library.
       - ``w`` (default ``2u``), ``s`` (``2.1u``), ``d`` (inner diameter),
         ``nr_r`` (turns, always even for ``inductor3``)
       - Octagonal spiral on TopMetal2 134/0 with its crossings on TopMetal1
-        126/0. ``inductor3`` has a centre tap. There is no simulation model yet,
-        and the displayed inductance is an estimate nothing uses.
+        126/0. ``inductor3`` has a centre tap. There is no simulation model
+        yet. The inductance the cell's dialog shows is a rough estimate and can
+        be tens of percent too high for small coils. ``packaging-flow
+        device-facts`` shows a value calculated from the drawn geometry, with
+        its conditions.
     * - ``bondpad``
       - ``shape`` (octagon, square, circle), ``padType`` (bondpad or probepad),
         ``diameter`` (default ``80u``), ``topMetal``, ``bottomMetal``,
