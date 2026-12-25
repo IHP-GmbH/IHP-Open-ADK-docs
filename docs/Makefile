@@ -35,6 +35,7 @@ preprocess:
 	$(PYTHON) scripts/gen_export_refusals.py
 	$(PYTHON) scripts/gen_shared_data.py
 	$(PYTHON) scripts/gen_state_help.py
+	$(PYTHON) scripts/gen_mixed_simulation.py
 
 # Local only: the from-scratch guide's include files against the adk-examples commit they
 # name. Needs ADK_DOCS_EXAMPLES_ROOT, a checkout holding that commit; the public build has none.
