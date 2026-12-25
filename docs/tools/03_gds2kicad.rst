@@ -717,7 +717,9 @@ Co-simulation setup sheets
 
 The setup projection these sheets draw comes from the co-simulation flow,
 :doc:`/tools/13_chiplet_cosim`, whose repository is not public yet. The
-generator and the reader described here are in gds2kicad.
+generator and the reader described here are in gds2kicad. The sheets set up a
+mixed simulation, which the co-simulation flow does not run yet
+(:ref:`cosim_what_runs`).
 
 With ``--setup cosim.setup.json --setup-spec cosim_setup_symbols.json``, a
 co-simulation setup projection (``chiplet_cosim.cosim_setup`` 1.0) and the

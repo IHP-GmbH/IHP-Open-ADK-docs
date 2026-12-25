@@ -6,11 +6,10 @@ chiplet-cosim
 
 ``chiplet-cosim`` simulates several dies together, as the system file connects
 them, to show that the assembly behaves as intended before anything is built.
-It reads the ``.chiplet`` document and the views each die's flow wrote
-(gate-level netlists, or transistor netlists for a mixed-signal case),
-generates the Verilog top that wires them, runs the system under cocotb with
-Icarus Verilog (and ngspice for mixed-signal blocks), and writes one
-``cosim-verdict`` record that says what passed and what was not checked.
+It reads the ``.chiplet`` document and each die's RTL or the gate-level netlist
+its flow wrote, generates the Verilog top that wires them, runs the system
+under cocotb with Icarus Verilog, and writes one ``cosim-verdict`` record that
+says what passed and what was not checked.
 
 It is for designers who want a functional check across die boundaries, and for
 flows that want that check recorded beside their other results. It is a
@@ -29,6 +28,19 @@ Apache-2.0, and ``docs/LICENSING.md`` in the staged tree lists them.
    lists what it does not claim: timing, LVS, supply hookup, interposer
    electrical behaviour, and for mixed-signal runs device accuracy and
    corners.
+
+.. _cosim_what_runs:
+
+What you can simulate
+---------------------
+
+- **RTL** simulation works.
+- **Gate-level** simulation works with the sg13g2 standard cells, alone or
+  together with the gf180mcu 7t5v0 standard cells. The only flip-flops it
+  accepts are ``sg13g2_dfrbpq_1`` and ``gf180mcu_fd_sc_mcu7t5v0__dffsnq_1``; a
+  netlist with any other flip-flop or latch ends as inconclusive.
+- **Mixed** simulation (Verilog together with SPICE) does not work in any
+  release yet: the run ends as inconclusive before ngspice starts.
 
 From a packaging-flow run
 -------------------------
@@ -67,10 +79,10 @@ Simulators and models
 ---------------------
 
 The simulators come from a Nix devshell named by ``COSIM_DEVSHELL``, a store
-path that a case's lock pins: Icarus Verilog and ``vvp``, cocotb, and for
-mixed-signal cases ngspice with ``d_cosim``. The image sets ``COSIM_DEVSHELL``
-to ``/opt/adk-tools/cosim-devshell``, a link to that store path; none of the
-devshell is on ``PATH``, and chiplet-cosim starts it itself.
+path that a case's lock pins: Icarus Verilog and ``vvp``, and cocotb. The image
+sets ``COSIM_DEVSHELL`` to ``/opt/adk-tools/cosim-devshell``, a link to that
+store path; none of the devshell is on ``PATH``, and chiplet-cosim starts it
+itself.
 
 The PDK models are read under ``PDK_ROOT``: an ``ihp-sg13g2`` models entry
 resolves to ``$PDK_ROOT/ihp-sg13g2``. A ``gf180mcuD`` models entry reads its
