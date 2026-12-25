@@ -33,9 +33,10 @@ It is licensed GPL-3.0-or-later.
 This page covers ``run``, ``resume``, ``status``, ``map``, ``validate``,
 ``verify``, ``verify-run``, ``verify-sign``, ``sign-request``,
 ``verify-accept``, ``verify-open``, ``review-copy``, ``review-levels``,
-``review-texts``, ``views``, ``net-pins``, ``edit``, ``place``,
-``compare-nets``, ``gds-xor``, ``lvs-bundle``, ``lvs-verify``, ``fab-file``
-and ``tasks``.
+``review-texts``, ``views``, ``net-pins``, ``summary``, ``check-board``,
+``edit``, ``place``, ``compare-nets``, ``gds-xor``, ``die-abstract``,
+``floorplan-data``, ``device-facts``, ``device-geometry``, ``lvs-bundle``,
+``lvs-verify``, ``fab-file``, ``state`` and ``tasks``.
 ``packaging-flow --help`` lists every subcommand of the version in your image, and ``packaging-flow <command>
 --help`` its options.
 
@@ -92,8 +93,10 @@ A run
 
 The run makes a new folder, ``runs/<UTC time>/`` beside the file, prints
 ``run folder: <path>`` before its first stage, and writes its stages into
-``run/`` inside it. A run never reuses a folder, and there is no command that
-runs one stage again: the way on is a new run.
+``run/`` inside it. A run never reuses a folder, and no command runs one chosen
+stage again: the way on is a new run. The one exception is a board whose wires
+you edited, which ``check-board`` takes into the same run (`Editing the wires of
+a run`_).
 
 ``--tier`` is ``hermetic``, ``smoke`` or ``full`` (the default). The examples
 run ``full``; the shorter tiers are for testing the flow itself.
@@ -105,6 +108,12 @@ otherwise to an empty store under the verification root. ``--admitted-by`` names
 the role that admits a die built elsewhere, never a person's name. ``--skip
 CHECK`` leaves a check out, for iteration only: ``verify`` then exits 17 and
 the run is not green.
+
+``--no-review`` runs every stage and every check and passes the four gates
+without stopping. It exits 25 when every check held and 26 when some did not.
+Such a run is signed by nobody: it cannot be signed later, verified or sent to
+the fab. To review the design, run it again without ``--no-review``. It does not
+go together with ``--skip``.
 
 The run is a fixed list of stages. The ones you see in ``status`` include
 ``spec``, ``elaborate``, ``terminals``, ``admit:<instance>`` (or ``build`` and
@@ -138,8 +147,8 @@ two it used in its ``composition`` fact. The run no longer writes or checks a
 HyperLynx ``.hyp`` file: when the layout is composed from an edited board, the
 exporter can still leave one beside the draft ``.chiplet``, and the run does
 not record it. Within one run
-the board is checked and drawn once: a board edited after ``gds`` has run is
-not checked or drawn again; start a new run from it (`Changing the design`_).
+``resume`` checks and draws the board once: it does not take a board edited
+after ``gds`` has run. ``check-board`` does (`Editing the wires of a run`_).
 
 On a design whose ``external`` block names a profile, the ``gds`` row also
 fills the carrier's metals and reads the fill's density report. When the fill
@@ -452,6 +461,13 @@ removed or replaced, or one that was skipped or informative, is refused as
 ``FabDrcNotInPlan``, which names each one. Every shipped template keeps all of
 them. ``fab-file`` is not a fabrication approval.
 
+``summary $RUN`` prints what the run folder records: the run, its gates, files,
+pictures and steps. The run writes the same text to ``summary.md`` in its
+folder. ``--check`` says whether that file still matches the files it was
+written from (exit 27 or 28 when it does not), ``--write`` writes it again, and
+``--diff <run>`` says what differs from another run. Nothing reads
+``summary.md`` back.
+
 Each check is read as one status word: ``PASS``, ``FAIL``, ``INCONCLUSIVE``,
 ``ERROR``, ``UNRESOLVED``, ``NOT_DECLARED``, ``NOT_AVAILABLE``, ``MISSING``,
 ``STALE``, ``SKIPPED``, ``CURRENT`` or ``WAIVED``. Only a ``FAIL`` of a kind
@@ -529,11 +545,50 @@ layout. The repository's test fixtures hold a frozen partner die, a package of
 a fictional ``fx-pdk`` process and the four files the writer wrote from it, as
 a complete worked input.
 
+Editing the wires of a run
+--------------------------
+
+You can move wires by hand in the board of a run and have the layout and its
+checks made again from it, without a new run:
+
+.. code-block:: bash
+
+    packaging-flow check-board $RUN
+
+Edit the board file in the run, ``run/pnr/<name>.draft.kicad_pcb``, not the copy
+in the review folder. Before you start, set KiCad's grid to the carrier's
+manufacturing grid, 0.005 um on IntM4TM2. Wires can move within their own layer.
+You cannot change the layers or vias of a net, move a die or a pad, or change a
+net name, the board's outline or the supply mesh.
+
+The command first checks the board. It refuses a net that is cut, a wire off the
+grid and a wire narrower than its net needs, and a refused board changes nothing
+in the run. This check does not find two wires that touch, which are found when
+the layout is drawn, or two wires too close together, which the DRC after it
+finds.
+
+When the board passes, the run keeps the steps before it, makes the layout and
+its checks again and stops at the first review that waits. The dies' signatures
+stay valid. The interposer, the assembly and the external gate need a new
+signature: the earlier ones are kept, but do not count for this board. What
+showed the earlier board is renamed, not deleted, for example ``views/`` to
+``views.draft-1/``; ``views $RUN`` draws the pictures again. ``net-pins`` and the
+route report still describe the wires the router drew.
+
+The wires you moved are in this run only. The ``system.chiplet`` holds no wires,
+so a new run routes them again. ``check-board`` works on a run of a
+``system.chiplet``, and not on one with a fill keep-out, which is made from the
+wires the flow routed.
+
+To edit the board before it is checked for the first time, stop the run there
+with ``run --stop-after export``, edit it and ``resume``.
+
 Changing the design
 -------------------
 
 A run never rewrites its own records, and a hand edit under ``run/`` is
-refused on resume (exit 3). Changes go through commands that record them:
+refused on resume (exit 3). Changes to the design go through commands that
+record them:
 
 - ``edit $RUN --board <copy>`` takes an edited copy of the run's board, and
   ``edit $RUN --sheet <file.kicad_sch>`` a saved system schematic, and writes
@@ -542,6 +597,23 @@ refused on resume (exit 3). Changes go through commands that record them:
   one you name with ``--kicad-cli``. ``--native`` reads it with
   ``gds_to_kicad``'s own netlister instead, so no ``kicad-cli`` is needed;
   it goes with ``--sheet`` only, and not with ``--kicad-cli``.
+- ``edit <file.chiplet> --sheet <file.kicad_sch> --list`` lists what the sheet
+  would write into the file, writes nothing and exits 33. To write exactly that,
+  run the command again without ``--list`` and with ``--base-sha256`` set to the
+  hash the listing shows. A sheet drawn from an earlier state of the file is
+  refused (exit 31). ``--take-sheet`` takes the sheet as the new design, in the
+  same two steps.
+- ``edit <file.chiplet> --table <pins.csv>`` sets the nets between dies from a
+  table with the header ``die,pin,net``, one row per die pin. Rails, external
+  pins and carrier nets stay as the file has them.
+- ``edit`` with ``--sheet`` or ``--table`` on a path where no file exists makes
+  the ``.chiplet``. ``--die ID=FOLDER`` names each die's folder, and
+  ``packaging-flow edit --help`` lists the options for the technology, the
+  external profile and the names.
+- ``edit <file.chiplet> --param ID.NAME=VALUE`` sets a parameter of a device on
+  the carrier, in the unit the device states. The value is checked against the
+  device's ranges and the technology package's own check before anything is
+  written.
 - ``edit <file.chiplet> --move ID=X,Y[,ROT]`` sets a placed die's position, in
   um in the carrier frame the file states, and optionally its rotation (0, 90,
   180 or 270). Repeat ``--move`` for several dies: every move is checked
@@ -600,6 +672,25 @@ external pads wired, and the pins of the links left free. Draw the links in a
 copy of the file's folder, since KiCad writes its own files beside the sheet;
 ``edit <file.chiplet> --sheet <saved .kicad_sch>`` then writes them into the
 file with no run.
+
+Reading a system file without a run
+-----------------------------------
+
+Four commands answer from a ``.chiplet`` alone. The editor views use them, and
+with ``--json`` each prints one JSON document:
+
+- ``die-abstract <file> --die ID`` shows the outline and pins the die flow wrote
+  into a ready die's folder, and where the file places the die.
+- ``floorplan-data <file>`` gives the carrier's size and, for each die, its box,
+  position and abstract, or a note that says why it cannot be drawn.
+- ``device-facts <file>`` gives the values, units, defaults and ranges of the
+  devices on the carrier, and what the technology package derives from them.
+- ``device-geometry <file>`` draws those devices with the package's own cells.
+  ``--cells-out`` keeps the drawn cells as a GDS file.
+
+The two device commands run code of the technology package the file names. Use
+only a package from someone you trust. ``device-facts --package-only`` names the
+package and runs none of its code.
 
 From an editor
 --------------
