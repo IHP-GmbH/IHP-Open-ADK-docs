@@ -160,6 +160,10 @@ version of the image you run. ``run.sh`` wires up everything a bare
 - Allocates a TTY only when there is one, so scripted and CI launches behave.
 - Uses ``--rm``, so containers do not accumulate. Nothing you care about lives
   in the container: it lives in ``/work``.
+- Keeps one folder outside ``/work``: chiplet-cosim's record of the sheets it
+  wrote, which it checks before it opens a sheet. It is on the host, in
+  ``~/.local/state/adk-tools/work/``, one folder per work directory. If you
+  delete it or move the work directory, sheets exported before are refused.
 - With ``--examples DIR``, mounts that adk-examples checkout read-only at
   ``/examples`` and holds the image to its ``release-lock.json``, as
   :doc:`/install/00_release` describes. ``--lock FILE`` names another lock.
@@ -168,7 +172,7 @@ Before the container starts, ``run.sh`` prints one ``run.sh:`` line on stderr
 for each choice it made: the work directory, the image, the display, the caps,
 the OpenROAD the image carries and, with a lock, the lock it held the image
 to. ``--dry-run`` makes every check and prints the ``docker`` command instead
-of running it. The clone's ``docs/RUN_SH.md`` states what a launcher calling
+of running it, and creates no folder. The clone's ``docs/RUN_SH.md`` states what a launcher calling
 ``run.sh`` can rely on: its notes, refusals and exit codes.
 
 These environment variables control it:
@@ -196,6 +200,18 @@ These environment variables control it:
     * - ``ADK_CPUS``
       - ``4``
       - CPU cap for the container.
+    * - ``OMP_THREAD_LIMIT``
+      - the whole part of ``ADK_CPUS``
+      - Most threads an OpenMP program in the container may use. Only a smaller
+        whole number is taken; any other value is replaced by the default.
+    * - ``CHIPLET_FLOW_HOST``
+      - not set
+      - ``dedicated`` on a machine that only you use (`Run on a laptop`_).
+        Passed into the container as it is.
+    * - ``CHIPLET_FLOW_DIE_PROJECT``
+      - not set
+      - The LibreLane project of a die that a ``system.chiplet`` builds, as a
+        path under ``/work``. Passed into the container as it is.
     * - ``ADK_DISPLAY``
       - ``DISPLAY``, else ThinLinc
       - X display as ``:N``, or ``none`` for no display.
@@ -208,6 +224,33 @@ These environment variables control it:
       - Docker's default network
       - ``none`` runs the container with no network; any other value is
         refused.
+    * - ``XDG_STATE_HOME``
+      - ``~/.local/state``
+      - Where the record of chiplet-cosim's sheets is kept on the host. Has to
+        be an absolute path; a relative one is ignored.
+
+Run on a laptop
+~~~~~~~~~~~~~~~
+
+By default the flow assumes that other people use the machine too. It refuses
+to start a heavy stage, such as a die build, unless 10 GB of memory and 4 cores
+are free. On a laptop that only you use, set this before you call ``run.sh`` or
+``bin/flow``:
+
+.. code-block:: bash
+
+    export CHIPLET_FLOW_HOST=dedicated
+
+The flow then holds no core back, and asks only for 2 GB of free memory, on the
+machine and under the container's cap. The setting needs a container with both a
+CPU quota and a memory limit, on a host with cgroup v2. ``run.sh`` always sets
+both; choose them with ``ADK_CPUS`` and ``ADK_MEM_LIMIT``, and leave enough for
+the rest of your laptop. Keep ``ADK_MEM_LIMIT`` above ``2g``: at ``2g`` a heavy
+stage is refused, because the container itself already uses some of it. In a
+container without the two limits a heavy stage is refused, and the message names
+the limit that is missing.
+
+Do not set it on a machine you share.
 
 .. _container_nix_closure:
 
