@@ -157,7 +157,8 @@ SPICE, at the slice's commit. ``sg13g2-models.sha256`` lists them, and
 ``ci/check_sg13g2_models.py`` recomputes that list. It also carries copies of
 the OSDI files ``psp103``, ``psp103_nqs``, ``r3_cmc`` and ``mosvar`` in
 ``libs.tech/ngspice/osdi``. A link would not do there: chiplet-cosim refuses an
-OSDI file that resolves outside the PDK.
+OSDI file that resolves outside the PDK. chiplet-cosim does not run a mixed
+simulation with these files yet (:ref:`cosim_what_runs`).
 
 ``ci/pin-set.json`` records every pinned commit in one file. ``build.sh``
 writes its sha256 on the image as the ``org.ihp.adk-tools.pin-set`` label,
