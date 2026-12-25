@@ -7,6 +7,6 @@
 "``PACKAGE_METHODS_FAB_PARAMS_DISAGREE``","A method gives two values under the two names of one pad parameter."
 "``PACKAGE_METHODS_FAB_PARAMS_MISSING``","A method lacks the 1.x name of a pad parameter."
 "``PACKAGE_ROLE_NOT_MODELLED``","The manifest names a role this version does not model."
-"``PACKAGE_SCHEMA_INVALID``","The manifest does not match the schema."
-"``PACKAGE_SCHEMA_VERSION``","The manifest's schema_version is malformed or of another major."
+"``PACKAGE_SCHEMA_INVALID``","The manifest does not match the schema, or lacks what its format requires."
+"``PACKAGE_SCHEMA_VERSION``","The manifest's schema_version is malformed, of another major, or older than a key it states."
 "``PACKAGE_STACK_KEY``","The stack file lacks a positive number the consumers read."
