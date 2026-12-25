@@ -31,7 +31,7 @@ It is licensed GPL-3.0-or-later.
    fabrication.
 
 This page covers ``run``, ``resume``, ``status``, ``map``, ``validate``,
-``verify``, ``verify-run``, ``verify-sign``, ``sign-request``,
+``verify``, ``verify-status``, ``verify-run``, ``verify-sign``, ``sign-request``,
 ``verify-accept``, ``verify-open``, ``review-copy``, ``review-levels``,
 ``review-texts``, ``views``, ``net-pins``, ``summary``, ``check-board``,
 ``edit``, ``place``, ``compare-nets``, ``gds-xor``, ``die-abstract``,
@@ -183,7 +183,8 @@ its raw bytes, so a run in another folder keeps that gate's key.
     packaging-flow resume $RUN
 
 ``map`` shows where the run stands and what each gate waits on.
-``verify-run`` reads a gate's checks again. ``verify-sign`` prints the gate's
+``verify-run`` runs the gate's checks that have no valid result yet, keeps the
+other results, and ends with the gate's sheet. ``verify-sign`` prints the gate's
 sheet and, at a terminal, asks each checklist item, then for the gate's key,
 your role and your name; a ``no`` signs nothing. A failing check of a kind that
 allows it may be waived there, with a reason. ``resume`` continues the run once
@@ -225,6 +226,13 @@ edited it (``edited_as_sent``). In that case the halt says so. It also says
 that the route report, which the review's routing item opens with the layout,
 was written before your edit: the routing you accept is the one in the layout.
 
+When the layout is drawn from the routed geometry, the interposer signature
+covers the layout and those wires, not the board file. If someone changed the
+board after the run checked it, the change is not in the layout.
+``verify-sign`` says so before its first question, and how to use the change or
+go on without it. If you sign without it, the run stops at the assembly until
+the board it checked is back.
+
 A run signed at version 1 is reviewed on the board: at that halt the run copies
 it under ``$RUN/review/board/``, and ``verify-open $RUN board
 interposer.board`` opens it in KiCad. Close KiCad without saving. The
@@ -232,6 +240,14 @@ signature binds the board's bytes under ``run/pnr/``, and a save changes only
 the copy, which ``verify-open`` then refuses as moved. ``review-copy <board>
 <folder>`` makes another copy wherever you name. To change the board on
 purpose, see `Changing the design`_.
+
+At the assembly review, ``verify-open`` opens the assembled system in Chiplet
+Studio. For a run of a ``system.chiplet`` it opens view only, since the file it
+shows is written from yours: make changes in the ``system.chiplet``.
+
+.. code-block:: bash
+
+    packaging-flow verify-open $RUN studio assembly.chiplet
 
 The run also draws the system's connection sheet, in its ``connection-sheet``
 row right after the system schematic: the dies with their pins, the wires to
@@ -249,6 +265,83 @@ The assembly review opens it (checklist item 3.1), and the assembly signature
 binds it. A run signed at version 1 binds the review schematic instead. A name
 the picture cannot hold stops the run at that row (``refused (undrawable_text)``) and says what
 to rename. A sheet larger than 8 MiB is still written, with a warning.
+
+.. _packaging_flow_verify_status:
+
+Reading what the checks say
+---------------------------
+
+``verify-status`` prints a sheet with every check the run needs and what each
+one reads now. It runs no check and writes nothing, so you can use it at any
+time:
+
+.. code-block:: bash
+
+    packaging-flow verify-status $RUN
+
+On a run of ``two_die_echo_shifted_gf180`` that has reached its verdict it
+prints:
+
+.. code-block:: text
+
+    Run r3-20261225-120828-full: the checks it needs before it can be signed, and
+    what each one reads now.
+    Ready to sign: every check passes.
+
+      result        check, and where its result comes from
+
+    Die U1 (top cell CF_DRIVER_LS, layout 2bd69dec084d)
+      PASS          DRC, measured by the flow; the die's build record agrees
+      PASS          LVS, declared by the die's build record
+    Die U2 (top cell CF_ECHO_CX_BONDPAD, layout 29e259762bba)
+      PASS          DRC, declared by the die's build record
+      PASS          LVS, declared by the die's build record
+    Interposer
+      PASS          DRC, measured by the flow
+    Assembly
+      PASS          DRC, measured by the flow
+      PASS          LVS, measured by the flow
+    System
+      PASS          seal ring and density DRC, measured by the flow
+      PASS          terminal map, measured by the flow
+
+    Die gates: U1 and U2 are done.
+    Final signature: none yet; it comes after the last checks.
+    For what each check covers, its attempts and its records: add --verbose.
+
+The second line says whether the checks allow a signature and, if not, why.
+Each row then gives the result, the check, and where the result comes from.
+"Measured by the flow" means that the check ran in this flow. "Declared by the
+die's build record" means that the flow did not run it: the result is what the
+die's supplier wrote down.
+
+The sheet of the whole run does not say which gates are signed: it prints
+``Final signature: none yet`` even when all four are. ``map`` shows the
+signature of each gate.
+
+A row that is not a ``PASS`` has lines under it that say why and what to do
+next, with the command to use:
+
+- ``MISSING``: the check has not run yet on this design.
+- ``STALE``: the result is from an older design or from other tools, so it no
+  longer counts.
+- ``FAIL``: the check found problems. Fix the design and run the flow again,
+  or waive each problem when you sign, where the check allows it. A ``FAIL``
+  that the die's build record declares cannot be waived: it needs a new die
+  build, or a person who accepts the die with it, where that is allowed.
+- ``NOT_DECLARED``: the die's build record does not state this result. A
+  person has to accept the die without it.
+- ``INCONCLUSIVE``, ``ERROR`` and ``UNRESOLVED``: the check gave no result. A
+  gate with one of them cannot be signed.
+- ``SKIPPED``: the run's plan leaves the check out. A gate with a skipped
+  check cannot be signed.
+
+``verify-status`` exits 0 when every check passes, and otherwise with a code
+from 12 to 17 (`Exit codes and messages`_). It exits 1 without a sheet when it
+cannot read the run. ``--verbose`` adds what each check covers and does not
+cover, its attempts and its records. ``--json`` prints the status as one JSON
+document. In place of a run folder, ``latest`` names the newest finished run in
+``./runs``.
 
 Reuse steps of an earlier run
 -----------------------------
