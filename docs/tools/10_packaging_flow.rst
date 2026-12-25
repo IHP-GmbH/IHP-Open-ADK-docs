@@ -158,7 +158,7 @@ Checkpoints and signatures
 
 A run halts at four gates in turn: ``die:<instance>`` (one per die), then
 ``interposer``, ``assembly`` and ``external``. ``verify`` reports them as
-``level 1`` (chiplet) to ``level 4`` (external). At each halt the run exits 2
+``checkpoint 1`` (chiplet) to ``checkpoint 4`` (external). At each halt the run exits 2
 with a ``GatePending`` line that names the gate and the command that signs it.
 A halt is not a failure. A later run of the same design reuses a gate's
 signature while what it signed is unchanged: ``map`` names each gate it reused
@@ -410,7 +410,7 @@ After the last signature, ``resume`` writes the verdict. Then:
 
 ``status`` prints one row per stage. ``verify`` recomputes the manifest from
 the files and prints its verdict, the tier, the dies built and admitted, then
-one line per level. ``verify --json`` carries the verdict as one word, in
+one line per checkpoint. ``verify --json`` carries the verdict as one word, in
 ``verdict``. The verdicts are:
 
 - ``OK``: every check held, and every die was built in this run. It is not a
@@ -428,7 +428,7 @@ one line per level. ``verify --json`` carries the verdict as one word, in
   only its one error line on stderr. It exits with the code of the refusal, 7
   for an internal error.
 
-``review-levels`` fills ``$RUN/review/`` by level, ``1-chiplet/<die>/``,
+``review-levels`` fills ``$RUN/review/`` by checkpoint, ``1-chiplet/<die>/``,
 ``2-interposer/``, ``3-assembly/`` and ``4-external/``, with ``levels.txt``
 naming each file and its digest. ``views`` draws one picture per gate whose
 layout the run holds, into ``$RUN/views/``, with KLayout; it needs no
@@ -620,6 +620,11 @@ one. Output from version 0.1.0:
     open-row: packaging-flow verify-open {run} {instrument} {subject} --row {row} --as {verb} (each verb a sheet row's open names)
     validate: packaging-flow validate {system} (always, on the system file)
     views: packaging-flow views {run} (a gate whose layout the run holds and has no picture of yet)
+    net-pins: packaging-flow net-pins {run} --write (the external pads preview's Show the die pins button)
+    move: packaging-flow edit {system} --move-list {moves} --base-sha256 {base} --json-out {record} (the floorplan's Write changes)
+    floorplan-data: packaging-flow floorplan-data {system} --json-out {record} (the floorplan, as it opens and after the file changes)
+    device-geometry: packaging-flow device-geometry {system} --json-out {record} (the floorplan's carrier devices and its grid)
+    show: chiplet-system-description show {system} --json --json-out {record} (the source as the views read it, with its hash)
 
 Each VS Code task is labelled ``Flow: <verb>`` and runs the command on its
 line. A task has no terminal, so ``Flow: sign`` signs only from a request file.
