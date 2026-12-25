@@ -7,5 +7,5 @@
 .. |interposer-layer-entries| replace:: 158
 .. |interposer-rule-decks| replace:: 21
 .. |interposer-slit-free-width| replace:: 30
-.. |adk-test-count| replace:: 409
+.. |adk-test-count| replace:: 412
 .. |adk-test-files| replace:: 18
