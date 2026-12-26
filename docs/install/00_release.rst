@@ -281,6 +281,12 @@ run take ``latest`` for the newest finished run under ``./runs``.
   of the file, or one with no recorded import that would change or remove what
   the file states. A schematic last imported with v2026.12 counts as such.
   ``--list`` shows what a schematic would write and changes nothing.
+- ``edit FILE.chiplet --sheet`` refuses the connections file of an Xschem or
+  Qucs-S sheet when the ``.chiplet`` already names another one under
+  ``flow.packaging_flow.sheet.form``, as a file made from a KiCad sheet does. A
+  run would draw the nets under the names of the old sheet. To use the new
+  sheet, remove the ``sheet`` entry from ``flow.packaging_flow`` and give the
+  same command again. The KiCad sheet keeps the old names.
 
 The router (interposer-pnr)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -646,6 +652,14 @@ A die with the flip-chip pad of ihp-sg13cmos5l stops a run
     A run that uses a die with ``bondpad_fc80_sg13cmos5l`` stops at the
     assembly LVS with an error, because the pad draws no shape on the layer
     that the check reads. No fab file is written.
+
+A net renamed by hand in the ``.chiplet`` keeps its old name on the board
+    In a design made from a KiCad sheet, a net renamed by hand in the
+    ``.chiplet`` file keeps its old name on the board and in the routed
+    geometry, without a warning. The wires join the right pins. Change the name
+    in the KiCad sheet and not in the file: put the old name back in the
+    ``.chiplet`` file, rename the net in the KiCad sheet and read the sheet
+    with ``edit --sheet``.
 
 A run cannot use the connections file of an Xschem or Qucs-S sheet
     When ``flow.packaging_flow.sheet.form`` names such a file, the run stops
