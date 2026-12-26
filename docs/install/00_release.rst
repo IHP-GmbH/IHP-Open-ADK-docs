@@ -660,13 +660,14 @@ A GF180MCU die built inside the container is not accepted as checked
     leaves out the deck's test data, so the hash of the folder differs. Build
     the die outside the container with a full GF180MCU PDK.
 
-A net renamed by hand in the ``.chiplet`` keeps its old name on the board
+A net renamed outside the KiCad sheet can keep its old name on the board
     In a design made from a KiCad sheet, a net renamed by hand in the
-    ``.chiplet`` file keeps its old name on the board and in the routed
-    geometry, without a warning. The wires join the right pins. Change the name
-    in the KiCad sheet and not in the file: put the old name back in the
-    ``.chiplet`` file, rename the net in the KiCad sheet and read the sheet
-    with ``edit --sheet``.
+    ``.chiplet`` file, or on the sheet or the board of a run and read back with
+    ``edit RUN``, keeps its old name on the board and in the routed geometry,
+    without a warning. The wires join the right pins. Change the name in the
+    KiCad sheet and not in the file: put the old name back in the ``.chiplet``
+    file, rename the net in the KiCad sheet and read the sheet with
+    ``edit --sheet``.
 
 A run cannot use the connections file of an Xschem or Qucs-S sheet
     When ``flow.packaging_flow.sheet.form`` names such a file, the run stops
