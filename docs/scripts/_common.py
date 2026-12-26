@@ -107,14 +107,14 @@ def git_or_fail(repo, *args, strip=True):
     return out
 
 
-# Published release tags start with "v" and a digit. Clones may also carry
-# local tags (not release tags) that are never published, and none of them may
-# reach a page.
-RELEASE_TAG_GLOB = "v[0-9]*"
+# Published release tags start with "v" and a year, as in v2026.12.1. A commit
+# can also carry the tag of one tool's own version, such as v0.2.0, and a clone
+# can carry local tags that are never published. Neither is a release.
+RELEASE_TAG_GLOB = "v[0-9][0-9][0-9][0-9].*"
 
 
 def release_tags(repo, rev="HEAD"):
-    """The v-prefixed tags pointing exactly at rev (HEAD by default) of repo.
+    """The release tags pointing exactly at rev (HEAD by default) of repo.
 
     Exact, not the nearest tag: a commit past a release is not that release.
     """
