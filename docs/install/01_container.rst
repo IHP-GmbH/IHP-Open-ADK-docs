@@ -278,8 +278,8 @@ can delete the folder when no container of that work directory runs. VS Code the
 downloads its server again, and you install your extensions again.
 
 One ``--vscode`` container runs per work directory; a second one is refused. For
-another, set ``ADK_WORK`` to another folder. ``--vscode`` does not go with
-``--batch``. If several machines share your home directory, use ``--vscode`` for
+another, set ``ADK_WORK`` to another folder. A call without the option can run
+beside it. ``--vscode`` does not go with ``--batch``. If several machines share your home directory, use ``--vscode`` for
 one work directory on one machine at a time: ``run.sh`` cannot see a container
 on another machine, and two servers would write the same files.
 
