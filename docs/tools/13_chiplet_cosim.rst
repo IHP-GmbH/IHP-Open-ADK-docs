@@ -40,9 +40,7 @@ What you can simulate
   cells, alone or together with the gf180mcu 7t5v0 standard cells. The only
   flip-flops it accepts are ``sg13g2_dfrbpq_1`` and
   ``gf180mcu_fd_sc_mcu7t5v0__dffsnq_1``; a netlist with another flip-flop, a
-  latch or a clock gate ends as inconclusive. With both libraries, the name of
-  the sg13g2 die's top cell must come before the gf180mcu die's in alphabetical
-  order; otherwise the run ends as inconclusive.
+  latch or a clock gate ends as inconclusive.
 - **Mixed** simulation, of Verilog dies together with SPICE dies, works from a
   ``cosim.yaml`` that you write. :doc:`/tools/14_mixed_simulation` has a whole
   example, every key of the file, and how to write the test.
