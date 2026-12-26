@@ -175,6 +175,21 @@ and the run that signed it, and the run halts at the first gate whose signature
 no longer holds. The external gate keys the terminal map by its content, not
 its raw bytes, so a run in another folder keeps that gate's key.
 
+What you sign at each checkpoint:
+
+#. **Dies.** You sign that these are the dies you meant to use, on the supplies
+   you expect.
+#. **Interposer.** You sign the part that gets fabricated: where the dies sit on
+   it and how its metal is routed. Its bond pads, seal ring and fill are already
+   drawn here.
+   At this release the checklist here also asks whether each die's thickness is
+   correct.
+#. **Assembly.** You sign the whole: each die mounted as you meant, and every
+   pin joined to the pin you meant.
+#. **External interface.** You sign how the interposer connects to the outside:
+   which signal each bond pad carries, on which edge, and whether the pads suit
+   whoever will bond them.
+
 In a new run, a change to the connections that moves no wire and renames no net
 keeps the interposer's signature; the assembly has to be signed again. If the
 change moves a wire or renames a net, both have to be signed again. These lines
