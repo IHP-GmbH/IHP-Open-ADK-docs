@@ -640,6 +640,26 @@ Only a ``no_connect`` pad listed under ``open`` gets through assembly LVS
     LVS inputs, after the die and interposer gates. List such a pad under
     ``open`` and nowhere else.
 
+The router can draw a wire over a die pad that no connection uses
+    The router does not keep clear of such a pad, so the wire of another net
+    can cross it and would touch it in the finished assembly. The run finds it:
+    the assembly LVS check (``assembly.lvs``) fails with ``definite_short``, and
+    ``out/reports/assembly_lvs.json`` names both nets, for example
+    ``U1_PAD_FCLK`` and ``d2d_r1_n``. The DRC checks and the signoff check pass,
+    so they do not show it.
+
+    Move that wire off the pad on the routed board, and run again from that
+    board with ``packaging-flow check-board $RUN``
+    (:ref:`Editing the wires of a run <tools/10_packaging_flow:Editing the wires of a run>`).
+    Then sign the interposer again. Do this in a run that you want to sign, not
+    in one with ``--no-review``: a new run draws the wires again.
+
+    ``check-board`` does not work in a run whose design states ``fill_keepout``
+    or has devices on the interposer. In such a run, move one of the two dies by
+    some tens of um and start a new run, then look at ``assembly.lvs`` again:
+    the new wires can cross a pad too. This can take several tries: in our trial
+    on one design with two such pads, 1 of 15 positions cleared both.
+
 A stated supply drop limit is not checked
     A run accepts a supply drop limit (``ir_drop_limit_percent``) and the dies'
     currents (``power``) in ``system.chiplet``, but it does not check the
