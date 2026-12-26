@@ -683,6 +683,15 @@ A run cannot use the connections file of an Xschem or Qucs-S sheet
     wire's width and sticks out past its end; let such a wire end at least half
     its width beyond the centre of the pad.
 
+The classic sheet example stops at the metal fill with the placement place chooses
+    The example ``two_die_echo_shifted_gf180_classic`` of adk-examples leaves
+    the interposer size and the die positions open. ``packaging-flow place``
+    chooses 1800 x 3000 um, and the run then stops at the ``gds`` step: one
+    800 um window on Metal4 and one on Metal5 have too little metal. After
+    ``place``, change three values in ``system.chiplet`` before the run:
+    ``size`` to ``[2000, 3500]``, ``at`` of U1 to ``[1000, 2500]`` and ``at``
+    of U2 to ``[1000, 1000]``.
+
 The from-scratch guide was run on an earlier release's image
     The blocks of :doc:`/from_scratch` and the values it states are those the
     worked examples ran on the |typical-01-release| image (ADK-Tools
