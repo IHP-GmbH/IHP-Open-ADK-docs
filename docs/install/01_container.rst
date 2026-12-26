@@ -267,7 +267,8 @@ To work in VS Code inside the container, start it with ``--vscode``:
 The container then has a name of its own, which ``run.sh`` prints:
 ``adk-tools-<user>-<work folder>-<6 characters>``, the same for every run of
 that work directory. In VS Code, with the Dev Containers extension, run
-*Dev Containers: Attach to Running Container* and choose that name. The
+*Dev Containers: Attach to Running Container...* and choose that name. The new
+window has no folder open: open ``/work`` with *File*, *Open Folder*. The
 container ends with its shell, so keep the shell open while you use VS Code.
 
 The VS Code server and the extensions you install in the container are kept on
