@@ -653,6 +653,13 @@ A die with the flip-chip pad of ihp-sg13cmos5l stops a run
     assembly LVS with an error, because the pad draws no shape on the layer
     that the check reads. No fab file is written.
 
+A GF180MCU die built inside the container is not accepted as checked
+    A GF180MCU die built with the PDK inside the container is not accepted as a
+    checked die: the run says "The LVS did not run the PDK's official deck from
+    its own folder." The rules that ran are the same files; the container
+    leaves out the deck's test data, so the hash of the folder differs. Build
+    the die outside the container with a full GF180MCU PDK.
+
 A net renamed by hand in the ``.chiplet`` keeps its old name on the board
     In a design made from a KiCad sheet, a net renamed by hand in the
     ``.chiplet`` file keeps its old name on the board and in the routed
