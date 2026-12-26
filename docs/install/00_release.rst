@@ -250,6 +250,8 @@ its checks again from that board, without a new run. The dies keep their
 signatures; the interposer, the assembly and the external gate need new ones.
 Wires can move only within their own layer: a moved die or pad, another layer,
 an added via or a changed net name is refused with a list of what differs.
+The command does not work on a run with devices on the interposer
+(:ref:`release_known_issues`).
 
 **Starting a system file.** ``packaging-flow edit NEW.chiplet`` makes the file
 from a KiCad schematic (``--sheet``) or from a pin table (``--table``). Run
@@ -717,6 +719,17 @@ A net renamed outside the KiCad sheet can keep its old name on the board
     KiCad sheet and not in the file: put the old name back in the ``.chiplet``
     file, rename the net in the KiCad sheet and read the sheet with
     ``edit --sheet``.
+
+A board edited by hand cannot be used in a run with devices on the interposer
+    When a design has devices on the interposer and you move a wire in the
+    board of its run, ``check-board`` accepts the board, and so does ``resume``
+    after ``run --stop-after export``. The run then stops at the ``gds`` step
+    and names ``--carrier-devices`` and ``--routed-geometry``. No layout is
+    made from that board, and the signatures of the dies stay valid. To go on
+    in the same run, copy ``run/pnr/sent/<name>.sent.kicad_pcb`` over
+    ``run/pnr/<name>.draft.kicad_pcb`` and run
+    ``packaging-flow check-board $RUN``, not ``resume``. The wires you moved
+    cannot be kept.
 
 A run cannot use the connections file of an Xschem or Qucs-S sheet
     When ``flow.packaging_flow.sheet.form`` names such a file, the run stops

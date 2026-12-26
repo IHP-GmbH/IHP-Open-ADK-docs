@@ -700,7 +700,8 @@ route report still describe the wires the router drew.
 The wires you moved are in this run only. The ``system.chiplet`` holds no wires,
 so a new run routes them again. ``check-board`` works on a run of a
 ``system.chiplet`` that this version made. It does not work on a run with a fill
-keep-out, which is made from the wires the flow routed.
+keep-out, which is made from the wires the flow routed. Nor does it work on a
+run with devices on the interposer (:ref:`release_known_issues`).
 
 To edit the board before it is checked for the first time, stop the run there
 with ``run --stop-after export``, edit it and ``resume``.
