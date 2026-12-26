@@ -690,7 +690,8 @@ The classic sheet example stops at the metal fill with the placement place choos
     800 um window on Metal4 and one on Metal5 have too little metal. After
     ``place``, change three values in ``system.chiplet`` before the run:
     ``size`` to ``[2000, 3500]``, ``at`` of U1 to ``[1000, 2500]`` and ``at``
-    of U2 to ``[1000, 1000]``.
+    of U2 to ``[1000, 1000]``. Keep these values: with a die moved by as little
+    as 20 um the fill can fail again.
 
 The from-scratch guide was run on an earlier release's image
     The blocks of :doc:`/from_scratch` and the values it states are those the
