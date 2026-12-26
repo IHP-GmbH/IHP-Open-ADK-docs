@@ -197,7 +197,11 @@ not about the accuracy of the models.
 
 For a wire routed on the interposer, ``chiplet-cosim run-status`` says which
 case its capacitance was computed with, and warns when a signal edge is outside
-what that case is for.
+what that case is for. A wire file without cases gets no such warning yet;
+compare the edge yourself. The run's record, ``cosim-verdict.json``, holds both
+numbers for each such net under ``edges``: ``measured_s``, the fastest edge in
+the run, and ``edge_min_s``, the shortest edge the wire file is good for. Both
+are in seconds. ``measured_s`` is null when the run measured no edge.
 
 **Sheets in Xschem and Qucs-S.** ``chiplet-cosim sheet-export`` draws a project
 file as a sheet, ``sheet-open`` opens it, and ``sheet-import`` reads the edited
@@ -571,14 +575,12 @@ Known issues
 
 These are known in |release-tag|.
 
-A die with ``sbump_sac305`` exports without its interposer landings
-    A die whose ``CONNECTION`` field
-    (:doc:`/flow/03_interposer_design`) names ``sbump_sac305`` exports
-    without its interposer landings. The export still succeeds, and the only
-    sign is a warning from the export worker, so read the export log before
-    you take such a design further. Stand-alone solder bumps do not run end
-    to end in this release; the Cu pillar methods ``cupillar_opt1`` to
-    ``cupillar_opt3`` do.
+A whole run with solder bumps has not been tested
+    For a die whose ``CONNECTION`` field (:doc:`/flow/03_interposer_design`)
+    names ``sbump_sac305``, the export draws the solder-bump landings on the
+    interposer, or it stops before it writes the GDS and says why. A whole run
+    with such a die has not been tested. For a run up to the fab file, use
+    ``cupillar_opt1``, ``cupillar_opt2`` or ``cupillar_opt3``.
 
 A LibreLane Classic flow run in the image fails at ``Magic.StreamOut``
     The image's Magic is 8.3.610, from LibreLane's Nix closure, and the PDK's
@@ -650,8 +652,9 @@ A stated supply drop limit is not checked
 
 A die with the flip-chip pad of ihp-sg13cmos5l stops a run
     A run that uses a die with ``bondpad_fc80_sg13cmos5l`` stops at the
-    assembly LVS with an error, because the pad draws no shape on the layer
-    that the check reads. No fab file is written.
+    assembly LVS with an error, after the die and interposer checkpoints, and
+    writes no fab file. The check looks for the die's pads on layer 41/0, and
+    this pad is marked on 41/36 only. A change of the interposer does not help.
 
 A GF180MCU die built inside the container is not accepted as checked
     A GF180MCU die built with the PDK inside the container is not accepted as a
@@ -677,11 +680,17 @@ A run cannot use the connections file of an Xschem or Qucs-S sheet
     those.
 
 ``power-check`` can show a voltage drop that is too high
-    OpenROAD leaves out a pad of about 2 um that feeds the net, without a
-    message; use pads of 10 um or more to feed a net. It also uses only part of a wire that runs across
-    the preferred direction of its layer, when a pad covers only part of the
-    wire's width and sticks out past its end; let such a wire end at least half
-    its width beyond the centre of the pad.
+    OpenROAD can leave out a pad of about 2 um that feeds the net, without a
+    message. In our trials the drop was then up to double the real one. Use
+    pads of 10 um or more to feed a net. To check a result you already have,
+    open ``<work-dir>/<design>.power.<net>.voltage.csv``: a feeding pad that is
+    missing there, or is not at the voltage of its net (0 V for a ground), was
+    left out.
+
+    OpenROAD also uses only part of a wire that runs across the preferred
+    direction of its layer, when a pad covers only part of the wire's width and
+    sticks out past its end. Let such a wire end at least half its width beyond
+    the centre of the pad.
 
 The classic sheet example stops at the metal fill with the placement place chooses
     The example ``two_die_echo_shifted_gf180_classic`` of adk-examples leaves
@@ -692,6 +701,14 @@ The classic sheet example stops at the metal fill with the placement place choos
     ``size`` to ``[2000, 3500]``, ``at`` of U1 to ``[1000, 2500]`` and ``at``
     of U2 to ``[1000, 1000]``. Keep these values: with a die moved by as little
     as 20 um the fill can fail again.
+
+The reason given for "pad names not checked" can be wrong
+    When a run says "pad names not checked. The die's layout has no labels on
+    its pads.", the layout can have labels all the same: under other names than
+    those in the pin list, or in a cell below the top cell, where the check
+    does not look. If the pin list is mirrored or two names are swapped, the
+    die is then connected wrongly and the run does not say so. Compare the pin
+    list with the layout by hand before you sign the die.
 
 The from-scratch guide was run on an earlier release's image
     The blocks of :doc:`/from_scratch` and the values it states are those the

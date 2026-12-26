@@ -323,14 +323,27 @@ run and documents the options, the nine final states and their exit codes.
 declared nets: each declared net is one connected piece of extracted metal, and
 no two nets touch. It follows geometry on the same layer, the declared vias and
 the declared die-to-interposer contacts, and it reports every open and every
-short.
+short in the metal it reads.
 
 **What it cannot prove.** Anything inside a die: it extracts no devices and
 checks no die-internal connectivity. Anything electrical. Anything geometric: a
 correctly connected assembly can still break a spacing rule, and only assembly
 DRC sees that. In a flow run, placement error: the flow passes a placement bound
-of zero, so the check is at the nominal placement. The tool page lists every
-limit.
+of zero, so the check is at the nominal placement.
+
+A flow run also leaves three things unchecked here:
+
+- The passivation opening of an ihp-sg13g2 die pad. A pad without an opening
+  still counts as connected.
+- A gap in an interposer wire that only a shape on the metal's pin layer
+  covers. It counts as connected.
+- The complete GDS. Each die is read from its own layout, so a wrong die in the
+  complete GDS is not noticed.
+
+Before you sign the assembly, open the complete GDS in KLayout and check that
+the right die is in each place and that its pads have openings. If you edited
+the layout by hand, also check that no wire is joined only by a pin shape. The
+tool page lists more limits.
 
 **What it catches that the others miss.** An interposer route drawn to the wrong
 landing. Every die pad still has its pillar, the pillar field is legally spaced,

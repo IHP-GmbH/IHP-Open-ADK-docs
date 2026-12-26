@@ -732,22 +732,25 @@ record them:
   written.
 - ``edit <file.chiplet> --move ID=X,Y[,ROT]`` sets a placed die's position, in
   um in the carrier frame the file states, and optionally its rotation (0, 90,
-  180 or 270). Repeat ``--move`` for several dies: every move is checked
-  together, as ``place`` checks a file, before anything is written. On a
-  carrier with no size the dies are shifted together to the margins, so their
-  positions relative to each other are the ones you asked for. It prints the
-  reasons and the diff, writes the file, keeps its working files under
-  ``edits/<UTC time>/`` beside it, and ends with ``wrote <file> (sha256 ...);
-  start a new run of it``. A die without a position yet is refused: run
-  ``place`` first. A placement the placer refuses exits 22, and nothing is
-  written.
+  180 or 270). A die at 90, 180 or 270 cannot pass the assembly LVS of this
+  release (:doc:`/tools/09_assembly_lvs`). Repeat ``--move`` for several dies:
+  every move is checked together, as ``place`` checks a file, before anything
+  is written. On a carrier with no size the dies are shifted together to the
+  margins, so their positions relative to each other are the ones you asked
+  for. It prints the reasons and the diff, writes the file, keeps its working
+  files under ``edits/<UTC time>/`` beside it, and ends with ``wrote <file>
+  (sha256 ...); start a new run of it``. A die without a position yet is
+  refused: run ``place`` first. A placement the placer refuses exits 22, and
+  nothing is written.
 - ``place <file.chiplet>`` asks interposer-pnr to place the dies the file
   leaves without a position, size the carrier when the file gives no size, and
   put each unplaced external pin on an edge. It writes the result into the
   file, prints why each number is what it is and the diff, and keeps its
   decisions under ``edits/<UTC time>/`` beside the file. ``--again`` places
-  every die again. Placement is a proof of concept (see
-  :doc:`/tools/11_interposer_pnr`).
+  every die again. When the file names no external profile, ``place`` may turn
+  a die: look at ``rotation`` in the file, and set a turned die back with
+  ``edit --move ID=X,Y,0`` before you start the run. Placement is a proof of
+  concept (see :doc:`/tools/11_interposer_pnr`).
 - ``compare-nets <file> <reference>`` compares the nets of two files; it exits
   0 when they agree and 21 when they differ.
 - ``gds-xor <a.gds> <b.gds>`` says whether two layouts draw the same geometry,
