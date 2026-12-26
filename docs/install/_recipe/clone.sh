@@ -6,7 +6,7 @@ export STAGE_DIE_VIEWS_DIR="$ADK_EXAMPLES_ROOT/die-views"
 # optional: a second tree of examples whose die contracts the records must be
 # bound to; the stager runs the die views check on it, --check included
 export STAGE_DIE_VIEWS_SHIPPED="$ADK_EXAMPLES_ROOT"
-git clone --branch vYYYY.MM --recurse-submodules https://github.com/IHP-GmbH/ADK-Tools.git \
+git clone --branch v2026.12.1 --recurse-submodules https://github.com/IHP-GmbH/ADK-Tools.git \
     "$ADK_TOOLS_ROOT"
 cd "$ADK_TOOLS_ROOT"
 ./stage-sources.sh --check && ./stage-die-views.sh --check
