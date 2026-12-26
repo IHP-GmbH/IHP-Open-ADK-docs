@@ -148,6 +148,11 @@ says the same from the examples' side.
 What this release changes
 -------------------------
 
+New in this release: Verilog and SPICE dies in one simulation, capacitors,
+inductors and resistors placed on the interposer, a check of a board you edited
+without a new run, and a floorplan you can edit in VS Code. Read
+"Results to check again" first if you have results from v2026.12.
+
 Results to check again
 ~~~~~~~~~~~~~~~~~~~~~~
 
@@ -189,6 +194,10 @@ simulator, so there is no path to set.
 With model files other than those this release was tested with, the run gives
 its verdict and says so. The verdict is about the connections between the dies,
 not about the accuracy of the models.
+
+For a wire routed on the interposer, ``chiplet-cosim run-status`` says which
+case its capacitance was computed with, and warns when a signal edge is outside
+what that case is for.
 
 **Sheets in Xschem and Qucs-S.** ``chiplet-cosim sheet-export`` draws a project
 file as a sheet, ``sheet-open`` opens it, and ``sheet-import`` reads the edited
@@ -370,9 +379,12 @@ The image (ADK-Tools) and the ADK
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - ``run.sh --vscode`` starts a container that VS Code can attach to
-  (:doc:`/install/01_container`).
-- ``run.sh`` keeps one folder between runs, outside the work folder: the record
-  of the sheets that ``chiplet-cosim`` wrote.
+  (:doc:`/install/01_container`). It keeps the VS Code server and its
+  extensions between runs, about 630 MB or more for each work folder.
+- ``run.sh`` keeps the record of the sheets that ``chiplet-cosim`` wrote
+  between runs, in ``~/.local/state/adk-tools/work/``. If you delete it or move
+  the work folder, sheets written before are refused; import your own with
+  ``--trust-folder``.
 - ``run.sh`` limits programs that use OpenMP, ngspice among them, to the CPUs
   of the container (``ADK_CPUS``). A smaller ``OMP_THREAD_LIMIT`` of your own
   is kept.
@@ -551,7 +563,7 @@ the transistor level below a die from the die's netlist
 Known issues
 ------------
 
-These are known in |release-tag| and are being fixed.
+These are known in |release-tag|.
 
 A die with ``sbump_sac305`` exports without its interposer landings
     A die whose ``CONNECTION`` field
@@ -560,8 +572,7 @@ A die with ``sbump_sac305`` exports without its interposer landings
     sign is a warning from the export worker, so read the export log before
     you take such a design further. Stand-alone solder bumps do not run end
     to end in this release; the Cu pillar methods ``cupillar_opt1`` to
-    ``cupillar_opt3`` do. The next release is planned to either refuse such
-    a die or draw its landings.
+    ``cupillar_opt3`` do.
 
 A LibreLane Classic flow run in the image fails at ``Magic.StreamOut``
     The image's Magic is 8.3.610, from LibreLane's Nix closure, and the PDK's
@@ -639,8 +650,8 @@ A run cannot use the connections file of an Xschem or Qucs-S sheet
     those.
 
 ``power-check`` can show a voltage drop that is too high
-    OpenROAD leaves out a feeding pad of about 2 um without a message, so use
-    pads of 10 um or more. It also uses only part of a wire that runs across
+    OpenROAD leaves out a pad of about 2 um that feeds the net, without a
+    message; use pads of 10 um or more to feed a net. It also uses only part of a wire that runs across
     the preferred direction of its layer, when a pad covers only part of the
     wire's width and sticks out past its end; let such a wire end at least half
     its width beyond the centre of the pad.
