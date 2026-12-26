@@ -577,6 +577,34 @@ Known issues
 
 These are known in |release-tag|.
 
+The wire-bond pad check can be wrong when a die's top cell shares its name
+    This is about layouts built with the resolved v2 entry
+    (:doc:`/adk/11_resolved_v2_entry`). When the top cell of a die has the same
+    name as the top cell of another die or of the interposer, or as the
+    assembly itself, KLayout renames the die's cell in the assembled layout, and
+    the boundary manifest still holds the old name. The assembly DRC then reads
+    the wrong pads for rule ASM.g. If the name is the interposer's or the
+    assembly's, a pad too close to a die is not reported. If two different dies
+    share the name, a die's own pads can be reported as interposer pads.
+    Several instances of the same die are not affected. Give each die a top cell
+    name of its own, in its GDS file and in the ``.chiplet`` file, and run
+    ``derive_attachment_sidecar.py`` again.
+
+The assembly DRC stops on a single die from ``blackbox_chiplet.py``
+    The manifest that the script writes does not name the cell of the die, so the
+    assembly DRC exits ``2`` and gives no verdict. In the die's record in the
+    ``.boundaries.json`` file, add the key ``cell`` with the name of the die's top
+    cell, for example ``"cell": "ACME_PHY"``. The check then runs to its end. On
+    one die alone it checks only the die's area: overlap and spacing need a
+    second die.
+
+The ``vendorx_on_intm4tm2`` example ends with ``DEMO FAILED``
+    The example of the interconnect PDK writes a die into the boundary manifest
+    that its layout does not contain, and the assembly DRC stops at ASM.g. The
+    ``PASS`` lines it prints before are not results. The table in
+    :doc:`/tools/06_interconnect_pdk` shows what the corrected example gives. The
+    corrected example is on ``main`` of |interconnect-repo|.
+
 A whole run with solder bumps has not been tested
     For a die whose ``CONNECTION`` field (:doc:`/flow/03_interposer_design`)
     names ``sbump_sac305``, the export draws the solder-bump landings on the
