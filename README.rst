@@ -50,4 +50,6 @@ https://ihp-open-adk-docs.readthedocs.io/en/latest/install/00_release.html
 License
 -------
 
-Apache-2.0. See ``LICENSE``.
+Apache-2.0. See ``LICENSE``. The text of
+``docs/tools/14_mixed_simulation.md`` comes from chiplet-cosim, IHP's
+co-simulation engine, and is GPL-3.0-or-later.

@@ -114,6 +114,24 @@ quote. Never edit the generated files: they are overwritten on every build.
         staged engines or none: with ``STAGE_SIBLINGS`` set, or with some
         checkouts found and others not, a missing engine fails the run. A new
         shared file is a new row in the script.
+    * - ``gen_state_help.py``
+      - ``tools/_state_share.inc`` and ``tools/tables/state_share_arguments.csv``:
+        the help of packaging-flow's ``state export`` and ``state import``,
+        quoted from its source at the commit ``tools/tables/staged_engines.json``
+        records. It fails when ``cli.py`` builds either command with text the
+        page does not quote, or when a help text would read as markup. Without
+        a checkout of packaging-flow, as in the public build, the committed
+        files are left as they are. A checkout that does not hold the staged
+        commit fails the run, and so does a missing one with
+        ``STAGE_SIBLINGS`` set.
+    * - ``gen_mixed_simulation.py``
+      - ``tools/14_mixed_simulation.md``: chiplet-cosim's own page on mixed
+        simulation, at the commit ``tools/tables/staged_engines.json`` records,
+        with the few passages this site words in another way held in the script.
+        It fails when one of those passages changed in the source. Without a
+        checkout of chiplet-cosim, as in the public build, the committed page
+        is left as it is, and the script fails when that page is missing or
+        names another commit.
     * - ``check_validation_rules.py``
       - Nothing. It fails when the validation rules on
         :doc:`/formats/01_chiplet` drift from the specification's numbering.
@@ -123,6 +141,14 @@ quote. Never edit the generated files: they are overwritten on every build.
         codes or the ``--auto-resolve-best-effort`` behaviour that
         :doc:`/tools/05_openintm4tm2` states in prose no longer hold, or when
         a test that pins those exit codes is gone.
+    * - ``check_exit_codes.py``
+      - ``tools/tables/packaging_flow_exit_codes.json``: the exit codes of
+        packaging-flow's message catalog at the commit
+        ``tools/tables/staged_engines.json`` records. It fails when the table
+        on :doc:`/tools/10_packaging_flow` misses a code, lists one twice or
+        lists one the catalog does not have. Without a checkout of
+        packaging-flow, as in the public build, it holds the page to the
+        committed file.
     * - ``check_editorial.py``
       - Nothing. Continuous integration runs it after the build. It fails when
         a published file breaks one of the `Editorial rules`_ below that a

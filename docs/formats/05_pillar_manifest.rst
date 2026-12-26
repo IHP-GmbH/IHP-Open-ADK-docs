@@ -212,6 +212,10 @@ Auto-resolve bookkeeping
 ``auto_resolve_shift_um`` records how far, and it is frame-invariant: it is a
 distance, so the writer's rebase leaves it untouched.
 
+A shifted bump means that the die's pads are closer than its attachment
+method asks, and packaging-flow refuses such a die
+(:doc:`/adk/08_pads_vs_pillars`).
+
 The pair exists because a shifted bump legitimately does not sit on its pad, and
 the magnitude is what bounds the excuse: with only the boolean, the check would
 have to excuse *any* deviation on a flagged bump.

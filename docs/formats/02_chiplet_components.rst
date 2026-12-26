@@ -133,12 +133,11 @@ turning a die-local coordinate into an assembly coordinate are in
 orientation
 ~~~~~~~~~~~
 
-``orientation`` records how a die is mounted. The specification document lists
-``face_up``, ``flip_chip`` and ``face_down``, and the reference reader keeps
-whatever string it finds, but the coordinate-frame contract governs and is
-narrower: **only** ``face_up`` and ``flip_chip`` are canonical, and writers must
-emit only those. ``face_down`` records a mounting intent whose geometric
-realisation the format never pinned down.
+``orientation`` records how a die is mounted. It takes two values, ``face_up``
+(the default) and ``flip_chip``, as the coordinate-frame contract defines them,
+and writers must emit only those. ``face_down`` is not a value: flip-chip
+mounting is written ``flip_chip``. The schema refuses any other value. The
+reference readers do not: they carry the value as written and warn on it.
 
 The ADK consumers implement the contract, not the looser reading. Both
 ``pads_vs_pillars`` and ``chiplet2dbx`` reject ``face_down`` and any unknown

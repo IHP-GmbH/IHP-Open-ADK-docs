@@ -11,6 +11,10 @@ positions transformed by the placement. The producer that generates the
 pillars runs a collision auto-resolver, which may shift individual bumps to
 clear neighbouring geometry. A pillar that has moved far enough is an open
 circuit that looks perfectly clean in every geometric check.
+A moved bump means that the die's pads are closer than its attachment method
+asks. The process has not confirmed that a bump may sit off its pad's centre,
+so packaging-flow refuses such a die and halts the run instead of moving its
+bumps.
 
 ``checks/pads_vs_pillars.py`` closes that gap. It is a manifest-level check: it
 transforms each die's pad centres through that die's ``.chiplet`` placement,

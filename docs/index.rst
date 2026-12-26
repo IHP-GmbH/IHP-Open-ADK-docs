@@ -6,19 +6,38 @@ IHP Open Assembly Design Kit (ADK)
 
 .. toctree::
     :hidden:
+    :caption: Using the ADK
 
     quickstart
+    routes
     from_scratch
+    examples
     intro
     install
-    examples
     flow
-    adk
-    formats
-    tools
-    roadmap
-    contrib
     Glossary <intro/04_glossary>
+
+.. toctree::
+    :hidden:
+    :caption: Reference
+
+    formats
+    adk
+    tools
+
+.. toctree::
+    :hidden:
+    :caption: Developing the ADK
+
+    develop
+    technology
+    contrib
+
+.. toctree::
+    :hidden:
+    :caption: Project
+
+    roadmap
     references
 
 Current Status: |current-status|
@@ -69,6 +88,13 @@ cover.
 Where to start
 ==============
 
+The site has three parts. Using the ADK is for the people who design a system
+with it: circuit and system designers, and system architects. Reference holds
+the formats, the rules and each tool's commands, for every reader. Developing
+the ADK is for the people who build and extend the tools, and holds a section
+of its own for teams that add a technology. A fourth group, Project, holds the
+roadmap and the references.
+
 .. list-table::
     :header-rows: 1
     :widths: 30 70
@@ -77,24 +103,32 @@ Where to start
       - Read
     * - Get running in four steps
       - :doc:`quickstart`
+    * - Choose between a packaging-flow run and drawing the board yourself
+      - :doc:`routes`
+    * - Design a system, run it, and review and sign its checkpoints
+      - :doc:`from_scratch`
     * - Understand the problem and the approach
       - :doc:`intro/01_what_is_the_adk` and :doc:`intro/02_the_gap`
     * - Get a working toolchain
       - :doc:`install/01_container`
     * - Run the examples of the preview release
       - :doc:`install/00_release`, then :doc:`examples`
-    * - Follow the flow end to end
-      - :doc:`flow/01_overview`, then :doc:`flow/08_reference_design`
+    * - Follow the board route end to end
+      - :doc:`flow/01_overview`
     * - Check an assembly
       - :doc:`adk/05_run_drc` (inputs from, for example, :doc:`flow/05_hyp_to_gds`)
     * - Check an assembly's connectivity
       - :doc:`tools/09_assembly_lvs`
-    * - Support a new interposer or bumping vendor
-      - :doc:`adk/02_adapter_contract`
     * - Read or write the interchange files
       - :doc:`formats/01_chiplet` and :doc:`formats/02_chiplet_components`
+    * - Look up a tool's commands
+      - :doc:`tools`
     * - Look up a term
       - :doc:`intro/04_glossary`
+    * - Build, extend or test the tools
+      - :doc:`develop`
+    * - Add a technology: an interposer process or a way to connect dies to it
+      - :doc:`technology`
 
 The ecosystem in one line
 =========================
@@ -129,3 +163,7 @@ record schemas and most of its CI and Nix helpers, which are Apache-2.0.
 :doc:`intro/03_ecosystem` carries the per-repository breakdown, and the
 ADK-Tools image ships a ``NOTICE.md`` with the per-component license breakdown
 and the corresponding-source obligation.
+
+This site is Apache-2.0, except the page on mixed simulation
+(:doc:`/tools/14_mixed_simulation`): its text comes from the co-simulation
+engine and is GPL-3.0-or-later.

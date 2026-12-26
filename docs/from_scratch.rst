@@ -244,9 +244,8 @@ and the GDS, runs the interposer DRC, and halts at the interposer checkpoint:
 
 .. include:: /_blocks/typical_01_two_die_minimal/readme-4e.inc
 
-Open the board in KiCad and read the DRC margins, then sign. Look, and close
-without saving: the signature binds the board's bytes, and the run reads the
-board under its own folder, never the review copy.
+Open the interposer's layout in KLayout and read the DRC margins, then sign.
+The layout is the interposer GDS the run drew from its routed geometry.
 
 .. include:: /_blocks/typical_01_two_die_minimal/readme-5a.inc
 
@@ -261,8 +260,9 @@ The assembly, then the external interface, each one resume and one signature:
 A signature is a review, not a qualification: it says you looked at what the
 checkpoint names, and it signs off neither DRC nor LVS. Away from a terminal a
 checkpoint is signed from an answers file instead, recorded as signed by a
-script, as :doc:`/tools/10_packaging_flow` describes.
-:doc:`/flow/06_verification_stages` says what each checkpoint reads.
+script, as :doc:`/tools/10_packaging_flow` describes. Its section
+:ref:`tools/10_packaging_flow:Checkpoints and signatures` describes the four
+checkpoints and how each is signed.
 
 7. Read the result, change, run again
 -------------------------------------
@@ -276,7 +276,7 @@ readers:
 one row per stage; ``verify``, the verdict in words with its reasons; the
 review folder, ``runs/<UTC time>/review/``, with the run's files by checkpoint
 and a list naming each file and its digest; and the counts: nets, endpoints,
-findings, violations, copper.
+findings, violations, metal routing.
 
 **Look at** ``verify`` first. On this example it ends
 |typical-01-verify-expected| by design: both dies
@@ -363,8 +363,8 @@ Where to go next
 - :doc:`/tools/10_packaging_flow` for every command used above.
 - :doc:`/tools/12_chiplet_flow` for the die flow: ``pad-frame``, and building a
   die from its RTL.
-- :doc:`/flow/06_verification_stages` for the four checkpoints and what each
-  one reads.
+- :ref:`tools/10_packaging_flow:Checkpoints and signatures` for the four
+  checkpoints and how each is signed.
 
 This is a preview release. No assembly here has been fabricated, and no verdict
 is a sign-off for fabrication.

@@ -9,8 +9,8 @@ Chiplet Studio is the interactive viewer of the toolchain. It opens a
 points at, and lets you drill down into any component's real GDS or OASIS in a
 2D KLayout view without leaving the application. It also carries three surfaces
 that turn it from a viewer into a workbench: a connectivity graph, an embedded
-Python interpreter, and a subprocess pipeline runner driven by the assembly
-file's own ``flow:`` block.
+Python interpreter, and a list of the steps the assembly file's own ``flow:``
+block names.
 
 Repository: |studio-repo|. Licensed GPL-3.0-or-later, because it links KLayout
 as a library.
@@ -400,20 +400,22 @@ netlist shows an empty-state panel. The ``netlist:`` block is described in
 The flow pipeline
 -----------------
 
-An assembly file can carry a ``flow:`` block, and the studio will run it. The
-Flow Pipeline dock shows each step with its status, elapsed time, a per-step run
-button, and the captured output of whichever step you select.
+An assembly file can carry a ``flow:`` block that names the steps of a flow. The
+Flow Pipeline dock lists those steps. Chiplet Studio starts none of the programs
+they name: run them from a shell.
 
 .. important::
-   A ``.chiplet`` file's ``flow:`` block names programs, and the Flow Pipeline
-   dock runs them when you start them. Open only files you trust.
+   In v2026.12 and earlier, the Flow Pipeline panel runs the programs a file
+   names when you press its buttons. With those versions, open only files you
+   trust.
 
 .. note::
    The dock has no menu entry on purpose. It reveals itself when the loaded
    assembly defines a ``flow:`` and stays hidden otherwise, so it never presents
    an empty panel.
 
-A step is one subprocess invocation:
+A step names one program with its arguments, its files and the steps it depends
+on:
 
 .. code-block:: yaml
 
@@ -435,35 +437,27 @@ A step is one subprocess invocation:
           depends_on: [step_hello]
           input_files: [hello.txt]
 
-Steps declare ``depends_on``, and the engine topologically sorts them before
-running, so ``Run All`` executes in dependency order rather than file order.
-Arguments support variable substitution against the loaded model:
-``${assembly.field}``, ``${component.ID.field}`` and ``${technology.ID.field}``
-are resolved at parse time, and an unresolved variable is a parse error rather
-than an empty string passed to a tool.
-
-The engine itself contains no domain knowledge. It resolves dependencies, starts
-processes, captures stdout and stderr, tracks exit codes, and reports status.
-Everything that makes a pipeline meaningful lives in the assembly file. The
-shipped ``examples/openroad_3dblox/`` demo uses this to run two real steps
-against an assembly: exporting it to 3Dblox with the ADK's ``chiplet2dbx``, then
-loading that export with ``read_3dbx`` and linting it with ``check_3dblox`` in an
-OpenROAD container, with the step failing on any linter warning rather than only
-on a crash. See :doc:`/adk/07_chiplet2dbx` and :doc:`/formats/08_3dblox_interop`.
+The shipped ``examples/openroad_3dblox/`` demo names two steps: exporting the
+assembly to 3Dblox with the ADK's ``chiplet2dbx``, then checking that export in
+an OpenROAD container. The exporter refuses the file as shipped, because its
+dies have no layout and no die contract; the demo's README says what it needs.
+See :doc:`/adk/07_chiplet2dbx` and :doc:`/formats/08_3dblox_interop`.
 
 Python scripting
 ----------------
 
 ``View > Python Console`` (``Ctrl`` plus backtick) opens an embedded
 interpreter. The
-``chiplet_studio`` module, built with pybind11, exposes the same model the GUI
-edits, so a script drives the live assembly rather than a copy of it.
+``chiplet_studio`` module, built with pybind11, exposes the model the GUI is
+built on. The console does not reach the design open in the window:
+``get_current_assembly()`` raises an error there. Load the file with
+``load_assembly(path)`` and work on that copy.
 
 .. code-block:: python
 
     import chiplet_studio as cs
 
-    asm = cs.get_current_assembly()
+    asm = cs.load_assembly("assembly.chiplet")
 
     die = asm.create_component("my_die", "Die",
                                width=5000.0, height=5000.0, thickness=100.0)
@@ -492,8 +486,8 @@ The surface, as shipped:
         ``remove_component(id)``, ``interface(id)``, ``interfaces()``,
         ``technology(id)``, ``technologies()``, ``is_valid()``
     * - ``Component``
-      - ``id``, ``type``, ``technology``, ``layout_path``, ``top_cell``,
-        ``position``, ``rotation``, ``dimensions``, ``is_array`` (read-only);
+      - ``id``, ``type``, ``type_name``, ``technology``, ``layout_path``,
+        ``top_cell``, ``position``, ``rotation``, ``dimensions``, ``is_array`` (read-only);
         ``name`` (read/write); ``set_position(x, y, z)``,
         ``move(dx, dy, dz)``, ``set_technology(id)``, ``metadata(key)``,
         ``set_metadata(key, value)``
@@ -501,18 +495,10 @@ The surface, as shipped:
       - ``id``, ``description``, ``layer_properties_path``, ``dbu``
     * - ``Interface``
       - ``id``, ``type``, ``from_endpoint``, ``to_endpoint``, ``physical``
-    * - ``FlowStep``, ``FlowEngine``
-      - step construction, ``add_step``, ``run_step(id)``, ``run_all()``,
-        ``cancel()``, ``is_running()``, ``topological_sort()``,
-        ``set_working_directory``, ``set_environment``
     * - ``ChipletFormat``
       - ``load(path)``, ``save(assembly, path)``
     * - value types
       - ``Position3D``, ``Rotation3D``, ``Dimensions3D``
-
-``get_current_assembly()`` returns a borrowed handle. It stays valid only while
-it still matches the assembly the GUI has open, and raises once the GUI replaces
-or closes it, rather than dangling.
 
 Saving through ``save_assembly`` follows the document's safe-save policy: it
 refuses an existing unrelated destination, and a loaded file that changed on
@@ -520,9 +506,14 @@ disk since it was loaded. Use a fresh filename for a new document. Loading a
 file allows replacing only its on-disk version, and only while it is
 unchanged.
 
-.. tip::
-   Component geometry setters go through the same command objects the GUI uses,
-   so a scripted move participates in undo and redo like a mouse drag.
+Read-only designs
+-----------------
+
+``chiplet-studio --view-only file.chiplet`` opens a design without letting you
+edit it. Chiplet Studio also opens a design read-only when the flow has not
+finished it (``_metadata.finalize_required``) or when it holds a component of a
+type this version does not handle, such as a device on the carrier. An edit is
+then refused with the reason.
 
 Running the application
 -----------------------

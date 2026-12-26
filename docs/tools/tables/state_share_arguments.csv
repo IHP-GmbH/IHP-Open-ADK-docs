@@ -1,0 +1,7 @@
+"``STATE``","``export``","the state: its label, or the first 8 or more characters of its digest"
+"``FILE`` or ``STATE``","``import``","the state file to read, as written by ``state export``; with ``--from``, the state to add, by its label or the first 8 or more characters of its digest"
+"``--to``","``export``","the file to write, which must not exist yet (by convention it ends in .state.tar.gz), or an existing folder your team shares"
+"``--verify``","``export``","with a folder: also check each file already in it by its digest, and replace a damaged copy; this reads the whole state in the folder"
+"``--from``","``import``","a folder your team shares, as given to ``state export --to``"
+"``--root``","``export``, ``import``","the verification root, in place of <workspace>/verification"
+"``--workspace``","``export``, ``import``","the folder the verification root sits in (default: /work)"

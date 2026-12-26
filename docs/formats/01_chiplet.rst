@@ -12,10 +12,11 @@ orchestrator reads its adapter axes to build the DRC command line, and
 ``chiplet2dbx`` translates it into 3Dblox.
 
 The format is YAML. A writer stamps ``format_version`` with the lowest minor
-the content needs. An assembly file is written ``"1.0"``, or ``"1.1"`` when an
-interface uses the ``solder_bump`` type. A source file, one with a top-level
-``system`` block, is written ``"1.1"``, or a later minor up to ``"1.5"`` when
-it uses something that minor added (see `Source documents`_). The
+the content needs. An assembly file is written ``"1.0"``, ``"1.1"`` when an
+interface uses the ``solder_bump`` type, or ``"1.7"`` when it holds a carrier
+device. A source file, one with a top-level ``system`` block, is written
+``"1.1"``, or a later minor when it uses something that minor added (see
+`Source documents`_). The
 specification lives in the |spec-repo| repository at
 ``docs/CHIPLET_FORMAT_SPEC.md``, alongside the normative coordinate-frame
 contract described in :doc:`/formats/03_coordinate_frames`. That document is
@@ -36,9 +37,9 @@ governs every version number in the repository. The library release,
     it has no mount plane (validation rule 17), and ``format_version`` stays
     ``"1.0"``.
     Minor 1.1 tagged ``solder_bump`` with its minor and closed
-    ``assembly.units`` to ``um``; no later minor changes the assembly
-    document. Minors 1.1 to 1.5 otherwise add content to source documents
-    only.
+    ``assembly.units`` to ``um``. Minor 1.7 added carrier devices, components
+    of type ``carrier_macro``, which these pages do not describe yet. The
+    other minors add content to source documents only.
 
 
 What the format is for
@@ -456,11 +457,12 @@ source reader reads one. The reader, the checks and the elaborator are the
 Minors after 1.1
 ~~~~~~~~~~~~~~~~
 
-Minors 1.2 to 1.5 each add optional source content. A writer stamps the lowest
+Every minor after 1.1 except 1.7 adds optional source content. A writer stamps the lowest
 minor the content needs, so a source that uses none of it stays at ``"1.1"``,
 and a source stamped below the minor of something it uses is refused with a
-finding that names the minor. This page covers the three minors a placement
-or routing run depends on.
+finding that names the minor. This page covers three of them, 1.3 to 1.5. Minor 1.6
+adds devices on the carrier itself, and 1.8 the current of a die and the voltage
+drop a rail allows; the specification describes both.
 
 .. list-table:: Source minors covered here
     :header-rows: 1

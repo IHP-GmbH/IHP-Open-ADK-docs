@@ -29,3 +29,4 @@ Tools and reference PDKs
     interposer-pnr <tools/11_interposer_pnr>
     Assembly LVS <tools/09_assembly_lvs>
     chiplet-cosim <tools/13_chiplet_cosim>
+    Mixed simulation <tools/14_mixed_simulation>
