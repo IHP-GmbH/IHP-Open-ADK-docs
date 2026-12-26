@@ -216,6 +216,13 @@ record keeps only the pair, so CI needs neither that commit nor its history.
 To check a recorded pair again, delete its entry and rerun with the variable.
 The entry drops out when the pins meet again.
 
+The version of each tool comes from ``ci/tool-versions.json`` of the pinned
+ADK-Tools, where that release has the file. It gives a version and the commit
+it belongs to. The script stops when that commit is not the one pinned here, or
+when the tool states another version itself. While ``src/ADK-Tools`` is behind,
+``STAGE_ACCEPT_LAG=<path>`` accepts the other commit by name: the table then
+does without that version, and the pair is recorded in the same file.
+
 The ``--cached`` diff lists the commits the move pulls in. Review the diff in the generated tables.
 It tells you exactly what changed in the code that this site makes claims
 about, and therefore which prose needs rereading.
