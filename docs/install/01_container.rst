@@ -274,15 +274,16 @@ container ends with its shell, so keep the shell open while you use VS Code.
 The VS Code server and the extensions you install in the container are kept on
 the host for the next run, in the folder ``vscode-server`` beside the sheet
 record; ``run.sh`` prints its path. It takes about 630 MB for each work
-directory, and each new version of VS Code adds a server of about that size. You
-can delete the folder when no container of that work directory runs. VS Code then
-downloads its server again, and you install your extensions again.
+directory, and each new version of VS Code adds a server of about that size.
+You can delete the folder when no container of that work directory runs. VS
+Code then downloads its server again, and you install your extensions again.
 
-One ``--vscode`` container runs per work directory; a second one is refused. For
-another, set ``ADK_WORK`` to another folder. A call without the option can run
-beside it. ``--vscode`` does not go with ``--batch``. If several machines share your home directory, use ``--vscode`` for
-one work directory on one machine at a time: ``run.sh`` cannot see a container
-on another machine, and two servers would write the same files.
+One ``--vscode`` container runs per work directory; a second one is refused.
+For another, set ``ADK_WORK`` to another folder. A call without the option can
+run beside it. ``--vscode`` does not go with ``--batch``. If several machines
+share your home directory, use ``--vscode`` for one work directory on one
+machine at a time: ``run.sh`` cannot see a container on another machine, and
+two servers would write the same files.
 
 .. _container_nix_closure:
 

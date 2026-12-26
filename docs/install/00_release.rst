@@ -345,6 +345,18 @@ Only a ``no_connect`` pad listed under ``open`` gets through assembly LVS
     LVS inputs, after the die and interposer gates. List such a pad under
     ``open`` and nowhere else.
 
+A stated supply drop limit is not checked
+    A supply drop limit (``ir_drop_limit_percent``) and a die's currents
+    (``power``) in ``system.chiplet`` are accepted and not checked. Nothing
+    names the limit you stated; only the signing screen says, in general, that
+    the run checks no supply drop. The check comes with a later release.
+
+``fab-file`` does not say when the interposer's LVS could not run
+    If you take ``assembly.lvs`` out of the plan or skip it, run
+    ``packaging-flow verify`` before you send the fab file and look for a line
+    that starts with ``(lvs)``: when the interposer could not be compared with
+    the netlist, ``fab-file`` writes the file and does not say so.
+
 The from-scratch guide was run on an earlier release's image
     The blocks of :doc:`/from_scratch` and the values it states are those the
     worked examples ran on the |typical-01-release| image (ADK-Tools
