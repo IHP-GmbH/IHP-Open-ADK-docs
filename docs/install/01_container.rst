@@ -164,6 +164,8 @@ version of the image you run. ``run.sh`` wires up everything a bare
   wrote, which it checks before it opens a sheet. It is on the host, in
   ``~/.local/state/adk-tools/work/``, one folder per work directory. If you
   delete it or move the work directory, sheets exported before are refused.
+  With ``--vscode`` it keeps a second folder there
+  (`Attach VS Code to the container`_).
 - With ``--examples DIR``, mounts that adk-examples checkout read-only at
   ``/examples`` and holds the image to its ``release-lock.json``, as
   :doc:`/install/00_release` describes. ``--lock FILE`` names another lock.
@@ -226,8 +228,9 @@ These environment variables control it:
         refused.
     * - ``XDG_STATE_HOME``
       - ``~/.local/state``
-      - Where the record of chiplet-cosim's sheets is kept on the host. Has to
-        be an absolute path; a relative one is ignored.
+      - Where the record of chiplet-cosim's sheets is kept on the host, and
+        with ``--vscode`` the VS Code server. Has to be an absolute path; a
+        relative one is ignored.
 
 Run on a laptop
 ~~~~~~~~~~~~~~~
@@ -251,6 +254,34 @@ container without the two limits a heavy stage is refused, and the message names
 the limit that is missing.
 
 Do not set it on a machine you share.
+
+Attach VS Code to the container
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To work in VS Code inside the container, start it with ``--vscode``:
+
+.. code-block:: bash
+
+    "$ADK_TOOLS_ROOT/run.sh" --vscode
+
+The container then has a name of its own, which ``run.sh`` prints:
+``adk-tools-<user>-<work folder>-<6 characters>``, the same for every run of
+that work directory. In VS Code, with the Dev Containers extension, run
+*Dev Containers: Attach to Running Container* and choose that name. The
+container ends with its shell, so keep the shell open while you use VS Code.
+
+The VS Code server and the extensions you install in the container are kept on
+the host for the next run, in the folder ``vscode-server`` beside the sheet
+record; ``run.sh`` prints its path. It takes about 630 MB for each work
+directory, and each new version of VS Code adds a server of about that size. You
+can delete the folder when no container of that work directory runs. VS Code then
+downloads its server again, and you install your extensions again.
+
+One ``--vscode`` container runs per work directory; a second one is refused. For
+another, set ``ADK_WORK`` to another folder. ``--vscode`` does not go with
+``--batch``. If several machines share your home directory, use ``--vscode`` for
+one work directory on one machine at a time: ``run.sh`` cannot see a container
+on another machine, and two servers would write the same files.
 
 .. _container_nix_closure:
 
