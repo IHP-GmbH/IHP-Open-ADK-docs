@@ -301,9 +301,9 @@ The die flow (chiplet-die-flow)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 On ihp-sg13cmos5l the ``Chiplet`` flow builds a die with the PDK's flip-chip
-pad, ``bondpad_fc80_sg13cmos5l``. The assembly LVS of this release does not
-find the pads of such a die yet, because the pad draws no shape on the layer it
-reads.
+pad, ``bondpad_fc80_sg13cmos5l``. A run that uses such a die stops at the
+assembly LVS with an error, because the pad draws no shape on the layer that
+the check reads. No fab file is written.
 
 The interposer PDK (OpenIntM4TM2)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -641,6 +641,11 @@ A stated supply drop limit is not checked
     ``packaging-flow verify`` before you send the fab file and look for a line
     that starts with ``(lvs)``: when the interposer could not be compared with
     the netlist, ``fab-file`` writes the file and does not say so.
+
+A die with the flip-chip pad of ihp-sg13cmos5l stops a run
+    A run that uses a die with ``bondpad_fc80_sg13cmos5l`` stops at the
+    assembly LVS with an error, because the pad draws no shape on the layer
+    that the check reads. No fab file is written.
 
 A run cannot use the connections file of an Xschem or Qucs-S sheet
     When ``flow.packaging_flow.sheet.form`` names such a file, the run stops
