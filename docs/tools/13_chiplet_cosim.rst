@@ -80,6 +80,10 @@ new folder under the one ``--work`` names, and prints one ``VERDICT`` line, or
 when the tests pass and 1 when one finds the design wrong. Any other code means
 that there is no verdict.
 
+For an RTL or gate config, ``chiplet-cosim validate`` can accept a wrong
+connection between the dies. ``chiplet-cosim run`` finds most of them before
+any test runs (:ref:`release_known_issues`).
+
 ``chiplet-cosim --help`` lists the other commands, among them drawing the dies
 as an Xschem sheet and reading an edited sheet back.
 

@@ -639,10 +639,43 @@ Only a ``no_connect`` pad listed under ``open`` gets through assembly LVS
     ``open`` and nowhere else.
 
 A stated supply drop limit is not checked
-    A supply drop limit (``ir_drop_limit_percent``) and a die's currents
-    (``power``) in ``system.chiplet`` are accepted and not checked. Nothing
-    names the limit you stated; only the signing screen says, in general, that
-    the run checks no supply drop. The check comes with a later release.
+    A run accepts a supply drop limit (``ir_drop_limit_percent``) and the dies'
+    currents (``power``) in ``system.chiplet``, but it does not check the
+    supply drop against them, so it can pass while a die gets too little
+    voltage. Long and narrow supply wires drop the most. Before you sign the
+    interposer, check the run's routed wires by hand, in the project folder:
+
+    .. code-block:: bash
+
+        R=runs/<run>/run
+        interposer-pnr power-check --ir-check \
+            --chiplet $R/design.chiplet --tech ihp_sg13g2_intm4tm2_rdl2 \
+            --bumps $R/pnr/bumps.json --traces $R/pnr/traces.json \
+            --sources sources.json --loads loads.json \
+            --interconnect-pdk-root inputs/registry/interconnect_pdk \
+            --work-dir power --report power.json
+
+    ``pnr/traces.json`` holds the routed wires. Changes that you made on the
+    board at the review are not in it. ``--tech`` is the ``tech`` of ``route``
+    in ``system.chiplet``, and ``--interconnect-pdk-root`` is the folder that
+    ``registry`` names there; leave the option out when the file has no
+    ``registry``. If the ``route`` command in ``$R/manifest.json`` has
+    ``--requirements`` or ``--reserved``, add them with the same files.
+
+    You write ``sources.json`` (the voltage and the limit of each supply net)
+    and ``loads.json`` (the average current of each die on each net), because
+    the command does not read these values from ``system.chiplet``.
+    ``/opt/adk-tools/staging/interposer-pnr/docs/usage.md`` in the image
+    describes both files. The command exits with 0 when every net is within its
+    limit. It prints ``IR fail`` for a net above its limit and exits with 3.
+    When it stops for another reason, it prints a message that begins with
+    ``error:`` and writes no ``power.json``.
+
+    A die loses the drop of its supply plus the rise of its ground, so check
+    both nets and add the two in volts. The result is the drop in the
+    interposer's metal alone, with resistances that IHP has not confirmed for
+    the interposer. Bond wires, bumps, the package and the metal inside the die
+    add to it.
 
 ``fab-file`` does not say when the interposer's LVS could not run
     If you take ``assembly.lvs`` out of the plan or skip it, run
@@ -655,6 +688,19 @@ A die with the flip-chip pad of ihp-sg13cmos5l stops a run
     assembly LVS with an error, after the die and interposer checkpoints, and
     writes no fab file. The check looks for the die's pads on layer 41/0, and
     this pad is marked on 41/36 only. A change of the interposer does not help.
+
+    If you need the fab file with this release, build the die with the ordinary
+    bond pad: set ``PAD_BONDPAD_NAME`` to ``bondpad_70x70_5L`` and load the
+    LEF, GDS and CDL of that pad. In the image they are under
+    ``/opt/adk-tools/staging/chiplet-flow/``:
+    ``ip/bondpad_70x70_5L_cf/lef/bondpad_70x70_5L.lef``,
+    ``ip/bondpad_70x70_5L_cf/gds/bondpad_70x70_5L.gds`` and
+    ``vehicle/bondpad_only/picorv32a_cmos5l/bondpad.cdl``. Set the pad positions
+    again, because this pad is 70 um wide, not 80. VDD and VSS pads must stand
+    on the left or right side of the die, within the height of the core area:
+    with this pad the flow does not connect them on the top or bottom side.
+    Attach the die with a Cu pillar method, for example ``cupillar_opt1``. A die
+    built this way has not been tried on a whole run.
 
 A GF180MCU die built inside the container is not accepted as checked
     A GF180MCU die built with the PDK inside the container is not accepted as a
@@ -701,6 +747,14 @@ The classic sheet example stops at the metal fill with the placement place choos
     ``size`` to ``[2000, 3500]``, ``at`` of U1 to ``[1000, 2500]`` and ``at``
     of U2 to ``[1000, 1000]``. Keep these values: with a die moved by as little
     as 20 um the fill can fail again.
+
+``chiplet-cosim validate`` can accept a wrong connection between the dies
+    For an RTL or gate config, ``chiplet-cosim validate`` can accept a wrong
+    connection between the dies, such as a misspelled pin of an RTL die or a
+    net that no die drives. ``chiplet-cosim run`` checks the connections before
+    any test runs, and ``BINDING_ERROR`` in its answer names the place. Two
+    swapped inputs, or two swapped outputs, of one die are found only by a
+    test.
 
 The reason given for "pad names not checked" can be wrong
     When a run says "pad names not checked. The die's layout has no labels on
