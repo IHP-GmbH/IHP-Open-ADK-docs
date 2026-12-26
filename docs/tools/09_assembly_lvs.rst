@@ -314,8 +314,12 @@ Only a FAIL can be waived; a run whose every FAIL is covered exits 16
 (:doc:`/tools/10_packaging_flow`). The flow passes a placement bound of zero for every
 component, so its verdict is at the nominal placement, and it does not claim die
 LVS. The flow also maps only dies at rotation 0: a die at another right angle,
-which the engine itself accepts, is an assembly the flow cannot express, and
-the check reads INCONCLUSIVE with the cause ``unsupported_orientation``.
+which the engine itself accepts, is not supported by the flow yet. The check
+then reads INCONCLUSIVE with the cause ``unsupported_orientation``, and you
+cannot sign the assembly. Look at each die's ``rotation`` in ``system.chiplet``
+before you start the run, and set a turned die back with ``packaging-flow edit
+<file.chiplet> --move ID=X,Y,0``.
+
 ``packaging-flow lvs-bundle`` writes the assembly-LVS input of one
 completed run into a directory, and ``packaging-flow lvs-verify`` derives it
 again from those copies and runs assembly-lvs on it. Here ``$WD`` is the run's
@@ -346,6 +350,10 @@ What it does not check
 Most of these limits are stated by the engine itself, in every report's
 ``limitations`` list:
 
+- In a flow run: the passivation openings of ihp-sg13g2 die pads, a gap in an
+  interposer wire that only a pin shape covers, and whether the complete GDS
+  holds the right dies. :doc:`/flow/06_verification_stages` says how to check
+  them by hand.
 - The dies themselves. It extracts no devices and checks no die-internal
   connectivity. Per-die LVS stays with each die's PDK, and interposer LVS with
   the interposer PDK.

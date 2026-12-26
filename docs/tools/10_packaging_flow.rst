@@ -157,10 +157,16 @@ row (exit 1). It prints
 one line per metal, for example ``gds: the metal fill could not meet the
 density rules on Metal4: <n> % is covered, below the allowed <lo> to <hi> %``,
 then what usually causes it: dies covering too much of one area, or wires
-drawn too densely in one area. No signature waives it. Move the dies apart or
-make the interposer larger in ``system.chiplet``, then run again. ``verify``
-refuses such a run with the same text. A report the row cannot read is
-recorded as a tooling failure, not as a statement about the design.
+drawn too densely in one area. No signature waives it. For too little metal,
+this release suggests moving the dies apart or making the interposer larger. Do
+not rely on that: in our trials on one design, moving the dies further apart
+left less metal between them, and a larger interposer adds no room there. If
+the design states ``fill_keepout``, set smaller widths there and run again. They
+leave more room for fill, but bring it closer to the wires, which adds
+capacitance to them. Moving a die also moves the wires, so it can help or make
+it worse. ``verify`` refuses such a run with the same text. A report the row
+cannot read is recorded as a tooling failure, not as a statement about the
+design.
 
 Checkpoints and signatures
 --------------------------
@@ -174,6 +180,29 @@ signature while what it signed is unchanged: ``map`` names each gate it reused
 and the run that signed it, and the run halts at the first gate whose signature
 no longer holds. The external gate keys the terminal map by its content, not
 its raw bytes, so a run in another folder keeps that gate's key.
+
+What you sign at each checkpoint:
+
+#. **Dies.** You sign that these are the dies you meant to use, on the supplies
+   you expect.
+#. **Interposer.** You sign the part that gets fabricated: where the dies sit on
+   it and how its metal is routed. Its bond pads, seal ring and fill are already
+   drawn here.
+   At this release the checklist here also asks whether each die's thickness is
+   correct.
+#. **Assembly.** You sign the whole: each die mounted as you meant, and every
+   pin joined to the pin you meant.
+#. **External interface.** You sign how the interposer connects to the outside:
+   which signal each bond pad carries, on which edge, and whether the pads suit
+   whoever will bond them.
+
+In a new run, a change to the connections that moves no wire and renames no net
+keeps the interposer's signature; the assembly has to be signed again. If the
+change moves a wire or renames a net, both have to be signed again. These lines
+also ask for both signatures again, even when no wire moves: the position,
+thickness and attachment of a die; the interposer, its technology registry and
+its devices; the settings for the route and for the fill; and the width or
+current stated for a supply.
 
 .. code-block:: bash
 
@@ -671,7 +700,8 @@ route report still describe the wires the router drew.
 The wires you moved are in this run only. The ``system.chiplet`` holds no wires,
 so a new run routes them again. ``check-board`` works on a run of a
 ``system.chiplet`` that this version made. It does not work on a run with a fill
-keep-out, which is made from the wires the flow routed.
+keep-out, which is made from the wires the flow routed. Nor does it work on a
+run with devices on the interposer (:ref:`release_known_issues`).
 
 To edit the board before it is checked for the first time, stop the run there
 with ``run --stop-after export``, edit it and ``resume``.
@@ -709,22 +739,25 @@ record them:
   written.
 - ``edit <file.chiplet> --move ID=X,Y[,ROT]`` sets a placed die's position, in
   um in the carrier frame the file states, and optionally its rotation (0, 90,
-  180 or 270). Repeat ``--move`` for several dies: every move is checked
-  together, as ``place`` checks a file, before anything is written. On a
-  carrier with no size the dies are shifted together to the margins, so their
-  positions relative to each other are the ones you asked for. It prints the
-  reasons and the diff, writes the file, keeps its working files under
-  ``edits/<UTC time>/`` beside it, and ends with ``wrote <file> (sha256 ...);
-  start a new run of it``. A die without a position yet is refused: run
-  ``place`` first. A placement the placer refuses exits 22, and nothing is
-  written.
+  180 or 270). A die at 90, 180 or 270 cannot pass the assembly LVS of this
+  release (:doc:`/tools/09_assembly_lvs`). Repeat ``--move`` for several dies:
+  every move is checked together, as ``place`` checks a file, before anything
+  is written. On a carrier with no size the dies are shifted together to the
+  margins, so their positions relative to each other are the ones you asked
+  for. It prints the reasons and the diff, writes the file, keeps its working
+  files under ``edits/<UTC time>/`` beside it, and ends with ``wrote <file>
+  (sha256 ...); start a new run of it``. A die without a position yet is
+  refused: run ``place`` first. A placement the placer refuses exits 22, and
+  nothing is written.
 - ``place <file.chiplet>`` asks interposer-pnr to place the dies the file
   leaves without a position, size the carrier when the file gives no size, and
   put each unplaced external pin on an edge. It writes the result into the
   file, prints why each number is what it is and the diff, and keeps its
   decisions under ``edits/<UTC time>/`` beside the file. ``--again`` places
-  every die again. Placement is a proof of concept (see
-  :doc:`/tools/11_interposer_pnr`).
+  every die again. When the file names no external profile, ``place`` may turn
+  a die: look at ``rotation`` in the file, and set a turned die back with
+  ``edit --move ID=X,Y,0`` before you start the run. Placement is a proof of
+  concept (see :doc:`/tools/11_interposer_pnr`).
 - ``compare-nets <file> <reference>`` compares the nets of two files; it exits
   0 when they agree and 21 when they differ.
 - ``gds-xor <a.gds> <b.gds>`` says whether two layouts draw the same geometry,

@@ -238,8 +238,14 @@ the image's verify stage, which ADK-Tools sets:
   run in the same OpenROAD session right after the route, and when a widened
   net is in a gap it suggests carrying a declared power or ground rail as a
   mesh instead of a widened wire.
-- Routing is not impedance-driven, and no parasitics are carried for the IHP
-  interposer.
+- The router does not aim at an impedance. The routing files of the IHP
+  interposer give the resistance of the metals and vias, taken from SG13G2 and
+  not confirmed by IHP for the interposer. They give no capacitance. A
+  TopMetal1 wire 1.64 um wide and 1 mm long has about 11 ohm. For a supply net,
+  run ``interposer-pnr power-check``. For a signal wire, the resistance is the
+  length divided by the width, times the layer's resistance per square, and
+  ``routed_load.py`` of the interposer PDK gives the capacitance
+  (:doc:`/tools/05_openintm4tm2`).
 - ``place`` seeds on a grid as wide as the largest die plus ASM_b, so dies of
   very different sizes sit further apart than they need to, and a carrier the
   dies fit by hand can still be refused. It never flips a die and does not

@@ -163,3 +163,7 @@ record schemas and most of its CI and Nix helpers, which are Apache-2.0.
 :doc:`intro/03_ecosystem` carries the per-repository breakdown, and the
 ADK-Tools image ships a ``NOTICE.md`` with the per-component license breakdown
 and the corresponding-source obligation.
+
+This site is Apache-2.0, except the page on mixed simulation
+(:doc:`/tools/14_mixed_simulation`): its text comes from the co-simulation
+engine and is GPL-3.0-or-later.

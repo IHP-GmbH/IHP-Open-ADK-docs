@@ -148,8 +148,9 @@ The other engines sit in the image's store the same way, at the paths
         one.
 
 For a gf180mcuD die in a mixed case the image carries that PDK's
-``design.ngspice`` and ``sm141064.ngspice`` and no cell library, at the GF180
-layer sheet's commit; ``COSIM_GF180_ROOT`` points at them. For a
+``design.ngspice`` and ``sm141064.ngspice``, and the SPICE netlists of the
+``gf180mcu_fd_sc_mcu7t5v0`` standard cells and the ``gf180mcu_fd_io`` pads, at
+the GF180 layer sheet's commit; ``COSIM_GF180_ROOT`` points at them. For a
 transistor-level ihp-sg13g2 die it carries, under ``$PDK_ROOT/ihp-sg13g2``,
 every ngspice model file the MOS, diode, resistor and capacitor corner
 libraries include, in any section and at any depth, and the standard-cell
@@ -157,8 +158,8 @@ SPICE, at the slice's commit. ``sg13g2-models.sha256`` lists them, and
 ``ci/check_sg13g2_models.py`` recomputes that list. It also carries copies of
 the OSDI files ``psp103``, ``psp103_nqs``, ``r3_cmc`` and ``mosvar`` in
 ``libs.tech/ngspice/osdi``. A link would not do there: chiplet-cosim refuses an
-OSDI file that resolves outside the PDK. chiplet-cosim does not run a mixed
-simulation with these files yet (:ref:`cosim_what_runs`).
+OSDI file that resolves outside the PDK. A mixed simulation reads these files
+(:doc:`/tools/14_mixed_simulation`).
 
 ``ci/pin-set.json`` records every pinned commit in one file. ``build.sh``
 writes its sha256 on the image as the ``org.ihp.adk-tools.pin-set`` label,
@@ -200,8 +201,9 @@ The remaining reproducibility-relevant pins live as build arguments in the
         their gitlink pins.
     * - ``GF180MCU_REF``
       - Commit of the GF180MCU PDK that the image's gf180mcuD layer sheet,
-        rule decks and ngspice model files come from, each held to a sha256.
-        No GF180MCU cell library is carried.
+        rule decks, ngspice model files and cell views come from, each held to
+        a sha256. The cell views are those of the ``gf180mcu_fd_sc_mcu7t5v0``
+        standard cells and the ``gf180mcu_fd_io`` pads.
     * - ``KLAYOUT_PIP``, ``PYYAML_PIP``, ``PYQT6_PIP``, ``JINJA2_PIP``,
         ``JSONSCHEMA_PIP``, ``PSUTIL_PIP``, ``PYTEST_PIP``, ``PLUGGY_PIP``,
         ``PYTEST_XDIST_PIP``, ``Z3_SOLVER_PIP``, ``RICH_PIP``
@@ -261,7 +263,7 @@ build never produces an untested image.
         ngspice model files a transistor-level co-simulation reaches.
     * - ``gf180mcu-sheet``, ``gf180mcu-models``, ``gf180mcu-decks``,
         ``gf180mcu-pdk``
-      - The gf180mcuD layer sheet, ngspice models and rule decks at
+      - The gf180mcuD layer sheet, ngspice models, rule decks and cell views at
         ``GF180MCU_REF``, for GF180MCU dies in a system.
     * - ``tools``
       - The end of the upper part: the runtime packages, KiCad, the libraries,
