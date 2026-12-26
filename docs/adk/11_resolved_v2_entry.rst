@@ -3,6 +3,7 @@ Resolved v2 entry
 
 .. include:: /common.inc
 .. include:: /_admission_values.inc
+.. include:: /install/_release_tag.inc
 
 An assembly-lvs input is one **resolved** document that names every component
 layout, where it sits, its terminals and the logical nets
@@ -27,6 +28,13 @@ ADK view into a fresh directory.
     completeness or manufacturing qualification. Run the ADK DRC and
     :doc:`/adk/08_pads_vs_pillars` on its outputs; the manifest lists both
     commands.
+
+.. warning::
+
+    In |release-tag| the assembly DRC can miss a wire-bond pad that is too close
+    to a die when the die's top cell has the same name as the interposer's top
+    cell or as the assembly. See
+    :ref:`Known issues <install/00_release:Known issues>`.
 
 Running it
 ----------

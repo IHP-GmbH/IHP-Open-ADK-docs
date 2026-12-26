@@ -19,8 +19,8 @@ reassembling them on a carrier. In a 2.5D assembly that carrier is an
 dies mounted on it and out to the package.
 
 That splits the design problem in two. Each chiplet is a conventional die design
-against a conventional PDK. The assembly is a new problem, and it is the one
-that had no open tooling.
+against a conventional PDK. The assembly is a problem of its own, and it is the
+one the ADK addresses.
 
 .. figure:: /_figures/25d.*
     :align: center
@@ -77,8 +77,9 @@ limits :doc:`/tools/09_assembly_lvs` states.
 needs to agree on where every die sits, how it is mounted in z, how it is
 oriented, and which artwork it refers to.
 
-**No open 3D view of the result** that renders true-to-fabrication geometry
-derived from the actual GDS, rather than a schematic illustration.
+**No 3D view of the assembly as a unit.** Open 3D layout viewers exist, and
+:doc:`/tools/04_chiplet_studio` names two of them. What the chain needed was a
+view of the placed assembly, with geometry derived from the actual GDS.
 
 Underneath all of these sits one structural problem. Interposer design lands
 exactly between two mature tool cultures that disagree about almost everything
@@ -162,8 +163,9 @@ reverse engineering anything.
 Positioning
 -----------
 
-To our knowledge, this is the first open assembly design kit tied to a real,
-manufacturable open foundry process. The claim is deliberately narrow.
+The IHP Open ADK is an open assembly design kit tied to an open foundry process:
+its reference interposer, IntM4TM2, is derived from the IHP SG13G2 130 nm BiCMOS
+process. See :doc:`/tools/05_openintm4tm2`.
 
 Other open work is active in this space and is complementary rather than
 competing. The 3Dblox assembly format, standardised as IEEE 3537-2026,
