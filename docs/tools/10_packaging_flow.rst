@@ -157,10 +157,16 @@ row (exit 1). It prints
 one line per metal, for example ``gds: the metal fill could not meet the
 density rules on Metal4: <n> % is covered, below the allowed <lo> to <hi> %``,
 then what usually causes it: dies covering too much of one area, or wires
-drawn too densely in one area. No signature waives it. Move the dies apart or
-make the interposer larger in ``system.chiplet``, then run again. ``verify``
-refuses such a run with the same text. A report the row cannot read is
-recorded as a tooling failure, not as a statement about the design.
+drawn too densely in one area. No signature waives it. For too little metal,
+this release suggests moving the dies apart or making the interposer larger. Do
+not rely on that: in our trials on one design, moving the dies further apart
+left less metal between them, and a larger interposer adds no room there. If
+the design states ``fill_keepout``, set smaller widths there and run again. They
+leave more room for fill, but bring it closer to the wires, which adds
+capacitance to them. Moving a die also moves the wires, so it can help or make
+it worse. ``verify`` refuses such a run with the same text. A report the row
+cannot read is recorded as a tooling failure, not as a statement about the
+design.
 
 Checkpoints and signatures
 --------------------------
