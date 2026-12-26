@@ -267,8 +267,9 @@ back even if the prose is good.
 - Never describe electromagnetic or thermal results as measured. They are
   numerically verified.
 - Never write "signoff-grade" or "production-grade". This is a preview release.
-- Hedge novelty claims as "to our knowledge, the first open ...". Never claim
-  primacy over other open work in the field.
+- Do not claim to be the first or the only one, also not with "to our knowledge".
+  Say what the kit does and what it is tied to. Never claim primacy over other
+  open work in the field.
 - Never describe a complete assembly as fabricated. The interposer process has
   been fabricated several times at IHP, which is a statement about process
   maturity.

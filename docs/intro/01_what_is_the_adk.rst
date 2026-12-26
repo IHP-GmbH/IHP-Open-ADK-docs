@@ -8,8 +8,7 @@ A PDK tells you whether a shape can be manufactured on a given process. An ADK
 tells you whether a die may sit at a given place, at a given spacing from its
 neighbours, attached by a given method, and whether the assembly that results is
 wired the way the system netlist says it is. Those are different questions, they
-have different owners, and the IHP Open ADK exists because the second set had no
-open answer.
+have different owners, and the IHP Open ADK exists to answer the second set.
 
 .. figure:: /_figures/chiplet_assembly_iso.*
     :align: center
