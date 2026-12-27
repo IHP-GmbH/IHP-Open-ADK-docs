@@ -63,10 +63,10 @@ What the reference design assembles
 Both dies are instances of the same ``Metal_Test`` layout, an SG13G2 test die
 whose 58 external I/O pads sit on ``TopMetal2`` (134/0) with their names on the
 text layer 134/25. Its GDS origin sits |refdesign-die-origin-offset-y| um
-off its outline centre in y. ``chiplet2dbx`` reads a die's ``position`` as the
-outline centre (:doc:`/formats/08_3dblox_interop`), so it shifts the ``U1``
-and ``U2`` outlines in the ``.3dbx`` by that much, while the bumps still land
-where they should.
+off its outline centre in y, and a die's ``position`` is that of its GDS origin.
+``chiplet2dbx`` takes the outline from the die's box in its contract, so the
+``U1`` and ``U2`` outlines in the ``.3dbx`` include the offset
+(:doc:`/formats/08_3dblox_interop`).
 
 The two connection stacks are what make the reference design interesting,
 because they are what forces every per-method mechanism in the flow to actually
@@ -337,7 +337,9 @@ The 3Dblox export, whose own consistency checks run without OpenROAD installed:
         --chiplet example/outputs/two_die_interposer.chiplet \
         --out-dir build/3dblox \
         --pins U1=example/chiplets/metal_test_chiplet.pins.json \
-        --pins U2=example/chiplets/metal_test_chiplet.pins.json
+        --pins U2=example/chiplets/metal_test_chiplet.pins.json \
+        --contract U1=example/chiplets/metal_test_contract \
+        --contract U2=example/chiplets/metal_test_contract
 
 Running ``check_3dblox`` on the result additionally needs an OpenROAD image
 carrying the 3Dblox commands. See :doc:`/flow/06_verification_stages`.

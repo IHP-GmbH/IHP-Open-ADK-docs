@@ -244,12 +244,13 @@ Consumer 1: bump maps for the 3Dblox export
 
     python3 openroad/chiplet2dbx.py --chiplet design.chiplet \
         --out-dir build/3dblox \
-        --pins U1=chiplets/die_a.pins.json \
-        --pins U2=chiplets/die_b.pins.json
+        --pins U1=chiplets/die_a.pins.json --contract U1=contracts/die_a \
+        --pins U2=chiplets/die_b.pins.json --contract U2=contracts/die_b
 
 .. include:: /_image_adk_scripts.inc
 
-Supplying a pin list for a die turns its export bump-aware. The die's
+Each ``--contract`` names the folder of that die's contract, which must bind
+the pin list you give. Supplying a pin list for a die turns its export bump-aware. The die's
 ``ChipletDef`` gains a ``.bmap`` bump map plus a per-method bump macro LEF
 rendered by the interconnect PDK's generator, which is what activates the
 ``check_3dblox`` bump alignment check in OpenROAD. Without pin lists the export
@@ -257,14 +258,14 @@ is purely a black-box geometric view.
 
 The transform into the def-local frame is a translation and, for flip-chip
 dies, a mirror. The def-local frame is the outline rectangle
-``(0, 0)..(width, height)``, and the exporter takes the die's GDS origin to
-sit at its centre, ``(width/2, height/2)``
-(:doc:`/formats/08_3dblox_interop` describes what that assumption costs):
+``(0, 0)..(width, height)``. It is the die's GDS box ``[x0, y0, x1, y1]``,
+which the exporter reads from the die contract, moved so that its lower-left
+corner is the origin:
 
 .. code-block:: text
 
-    x = width  / 2 + (-pin.x_um if flip_chip else pin.x_um)
-    y = height / 2 +  pin.y_um
+    x = x1 - pin.x_um if flip_chip else pin.x_um - x0
+    y = pin.y_um - y0
 
 The mirror is applied here because this ecosystem realises a flip as a layout
 mirror, while the target format's flipped orientation leaves bump x and y

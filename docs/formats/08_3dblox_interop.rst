@@ -362,30 +362,22 @@ flipped one is placed ``MZ_MY``: the target's ``MZ`` mirrors z only, so the
 flip's x mirror goes into the orientation and the bump map stays in the DEF
 frame. A flipped die with a record and a quarter turn is refused.
 
-Every instance is placed at ``position`` minus half its outline, with the
-spans swapped for a quarter turn: the exporter reads ``position`` as the
-outline centre. That is the contract's reading for ``bbox_center``. A
-``gds_origin`` die, which every die without a record must declare, has its
-GDS origin at ``position``, so its outline lands where it should only when
-that origin sits at the outline centre. Its bumps land right either way: the
-bump map adds each pin's GDS offset, mirrored in x for a flip, to the
-outline centre of the def, and the
-instance puts that centre at ``position``.
+3Dblox places an instance by the lower-left corner of its outline, so the
+exporter finds the outline's centre and subtracts half the outline, with the
+spans swapped for a quarter turn. For a ``bbox_center`` die the centre is
+``position``. A die without a record must declare ``gds_origin``: its GDS
+origin is at ``position``, and the centre of its outline is taken from the
+die's GDS box, mirrored in x for a flip and turned with the die. The exporter
+reads that box from the die contract given with ``--contract REF=DIR`` and
+refuses a die without one. It also refuses a box that does not span the die's
+``dimensions``. The bump map uses the same box.
 
-The interposer is placed the same way, at ``position`` minus half its
+The interposer is placed at ``position`` minus half its
 ``dimensions``. The contract makes the interposer's ``position`` the centre of
 its full GDS bbox while ``dimensions`` is the board outline
 (:doc:`/formats/03_coordinate_frames`), so the two agree only when no metal
 leaks past the outline. When some does, the substrate in the ``.3dbx`` is
 shifted by half the leak.
-
-.. warning::
-
-    For a black-box ``gds_origin`` die whose GDS origin is not its outline
-    centre, the ``.3dbx`` outline of the instance is off by that offset while
-    its bumps are not, and the export reports nothing. With a pin list, a large
-    enough offset pushes pins outside the outline and the export aborts, but a
-    small one does not.
 
 The technology LEF the mapping lists as an external input is the one thing
 ``chiplet2dbx`` supplies itself rather than asking for: it generates one
@@ -401,8 +393,8 @@ mismatch, on any rotation that is not a multiple of 90 degrees, on
 ``face_down``, on an unknown orientation token, and on a connection that does
 not resolve to a stack with layers. It never rounds silently.
 
-Optionally the export becomes bump aware: given the per-die ``*.pins.json``
-artefacts from ``gds_to_kicad``, each die's def gains a ``.bmap`` of bump
+Optionally the export becomes bump aware: given each die's ``*.pins.json``
+and the die contract that binds that file, the die's def gains a ``.bmap`` of bump
 centres in the def-local frame, plus a per-method bump macro LEF rendered by
 the interconnect PDK's generator. Because a bump map is a property of the
 ``ChipletDef`` and not of the instance, dies that share artwork but differ in

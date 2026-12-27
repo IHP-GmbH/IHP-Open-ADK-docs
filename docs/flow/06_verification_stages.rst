@@ -124,10 +124,11 @@ any layout file.
         --chiplet two_die_interposer.chiplet \
         --out-dir build/3dblox \
         --pins U1=chiplets/metal_test_chiplet.pins.json \
-        --pins U2=chiplets/metal_test_chiplet.pins.json
+        --pins U2=chiplets/metal_test_chiplet.pins.json \
+        --contract U1=chiplets/metal_test_contract \
+        --contract U2=chiplets/metal_test_contract
 
-A die anchored at ``gds_origin`` also needs its die contract,
-``--contract U1=<contract folder>``, or the export refuses it
+The export refuses a die anchored at ``gds_origin`` without its contract
 (:doc:`/adk/07_chiplet2dbx`).
 
 Then, in OpenROAD, ``read_3dbx build/3dblox/<name>.3dbx`` loads the assembly and
