@@ -62,7 +62,12 @@ The steps
   attachment surface the technology declares. A partial route is reported,
   not raised; ``--require-complete`` stops on any unrouted link. On two or more
   layers, when OpenROAD's own ``check_drc`` names a place, the detailed router
-  goes over its route once more. After the route, the engine's own spacing check
+  goes over its route once more. ``--rounds N`` sets how many times the detailed
+  router may go over the design to remove its rule violations, 5 if you do not
+  give it and at most 64. A dense design can need more rounds, and then also a
+  longer ``--timeout``. With one routing layer the option is refused. A
+  packaging-flow run always uses the default. After the route, the engine's own
+  spacing check
   measures the gap between every pair of nets on each layer, on both backends,
   and the gaps within a net where ``check_drc`` named one. A gap below the
   layer's spacing rule

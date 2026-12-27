@@ -344,13 +344,14 @@ release; a system whose rails need
 more needs more room for them, or a supply mesh. Never state less current
 than a rail needs.
 
-A supply mesh, stripes on the top metals over the supply pads, is the step
-after a wide rail: a second file beside the system file, ``pdn_mesh.json``,
-in carrier coordinates, meant for the supply mesh check against the rails
-and the requirement and for laying as reserved metal before the rest is
-routed. At this release the mesh step is pending: the planner's mesh is not
-one the supply stage draws, so the second typical application ships its
-rails as wide nets and without a mesh, and says so on its sheet. A run checks the
+A supply mesh, stripes on the top metals that join the supply pads, is the
+step after a wide rail: a second file beside the system file,
+``pdn_mesh.json``, in carrier coordinates. ``interposer-pnr pdn-plan`` proposes
+one from the pads. The run checks it against the rails and the requirement
+(``pdn-check``), draws it (``pdn``) and routes the other nets around it. A
+proposed mesh places vias under the supply pads, which a recommended layout rule
+advises against (:ref:`release_known_issues`), so the second typical application
+ships its rails as wide nets and without a mesh. A run checks the
 supply drop of a rail that states ``ir_drop_limit_percent``, from the current
 each die states for it (``power`` in ``system.chiplet``). It does not check
 electromigration. The width from ``amps`` covers the wires only, not the vias

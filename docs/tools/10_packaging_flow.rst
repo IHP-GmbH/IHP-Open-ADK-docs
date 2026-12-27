@@ -832,7 +832,7 @@ From an editor
 ``tasks`` prints the verbs the VS Code tasks of the image run, each with its
 command and when it applies. ``tasks --vscode --out <folder>`` writes them as
 ``.vscode/tasks.json`` under that folder, and refuses to overwrite a different
-one. Output from version 0.1.0:
+one. Output from version 0.2.0:
 
 .. code-block:: text
 
