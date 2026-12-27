@@ -1,27 +1,27 @@
 {
   "assembly-lvs": {
     "distribution": "assembly-lvs",
-    "ref": "c9ce76cdf5f37e7946c80cb22ddabde6253eb48c",
+    "ref": "b76234308196b5a24db187ce9468a67605259bf8",
     "version": "0.8.0"
   },
   "chiplet-cosim": {
     "distribution": "chiplet-cosim",
-    "ref": "f810b91826a364e7ff722f304f61ac6cfee0e6e2",
-    "version": "0.1.0"
+    "ref": "780935e5eab17f3848f38eb9382b56225a31f6da",
+    "version": "0.2.0"
   },
   "chiplet-flow": {
     "distribution": "chiplet-die-flow",
-    "ref": "71ae8b1a135731213ac2a2d0571181e9c481d68c",
-    "version": "0.1.0"
+    "ref": "2710e04ad1484afed156a67c6a30af81af832bd4",
+    "version": "0.2.0"
   },
   "interposer-pnr": {
     "distribution": "interposer-pnr",
-    "ref": "b343bc4dfe4119519124ec4ac2dca0ada4273ffb",
-    "version": "0.6.0.dev0"
+    "ref": "a79f458c0be5551e5887005ac9d203a9e42aa64d",
+    "version": "0.6.0"
   },
   "packaging-flow": {
     "distribution": "packaging_flow",
-    "ref": "86e26d19504f45742bedcab9f498dc9bf699aa2e",
-    "version": "0.1.0"
+    "ref": "63a3aae4d39ba201d2c61c78a286c50ac9c6d4cf",
+    "version": "0.2.0"
   }
 }

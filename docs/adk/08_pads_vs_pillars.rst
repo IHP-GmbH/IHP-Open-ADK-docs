@@ -317,3 +317,62 @@ which keeps legacy importers conservative.
 It subclasses ``ValueError``. As everywhere in the ADK, new options are
 appended as trailing keyword arguments with defaults, so importers stay
 source-compatible.
+
+.. _adk_drawn_dies:
+
+The dies as drawn
+-----------------
+
+``pads_vs_pillars`` reads records, not the drawing. A second script,
+``checks/dies_vs_placement.py``, holds the two against each other: it compares
+the dies drawn in the assembly GDS with the places the ``.chiplet`` records. You
+run it on its own, on any finished assembly. It is not a step of a
+packaging-flow run, and no signature asks for it.
+
+.. code-block:: bash
+
+    python3 checks/dies_vs_placement.py \
+        --chiplet demo.chiplet \
+        --gds layout/demo_complete.gds
+
+.. include:: /_image_adk_scripts.inc
+
+For each die it compares the place, the turn and the mirror. If the layout files
+of the dies are where the ``.chiplet`` names them, it also compares the shapes
+of each die. If the layout file of the interposer is there, it reports a die
+that is drawn without a record. For a file that is not there, a warning says
+what was not compared, and the check can still pass.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 24 76
+
+    * - Finding
+      - Meaning
+    * - ``MOVED``
+      - The die is drawn at another place, or turned, mirrored or scaled in
+        another way.
+    * - ``OTHER_LAYOUT``
+      - The shapes drawn are not those of the die's layout.
+    * - ``MISSING``
+      - A recorded die is not drawn.
+    * - ``EXTRA``
+      - A die is drawn without a record, or more than once.
+    * - ``AMBIGUOUS``
+      - Two recorded dies share one cell name, so the check cannot tell them
+        apart.
+
+.. code-block:: text
+
+    MOVED [U2]: drawn at (2222.000, 380.000) um, turned 0 degrees, mirrored; the record says (2182.000, 380.000) um, turned 0 degrees, mirrored.
+    The drawing and the record must agree. Write the assembly GDS again from this .chiplet, or correct the .chiplet.
+    dies_vs_placement: 1 finding(s), 0 warning(s), 2 recorded die(s): FAILED
+
+The exit codes are ``0`` for no finding, ``1`` for findings and ``2`` when the
+check could not run.
+
+The check does not compare the height of a die (z) or the pillars. Every die
+needs ``anchor: gds_origin``, and a ``die_array`` is refused. Place the dies on
+the 5 nm grid: a die that faces up and is recorded off that grid is drawn on it,
+and the check reports the difference as ``MOVED``. ``checks/README.md`` in the
+ADK repository lists the other limits.

@@ -243,7 +243,7 @@ Runs belong to packaging-flow
 The die flow builds one die per command. Chaining dies into an assembly is
 packaging-flow's job: it starts ``chiplet-die-flow build-die`` as a process
 for each die a run builds. ``run``, ``resume``, ``status`` and ``verify`` here
-print one line naming packaging-flow and exit 1. Output from version 0.1.0:
+print one line naming packaging-flow and exit 1. Output from version 0.2.0:
 
 .. code-block:: text
 

@@ -215,6 +215,10 @@ are signed, those that have to be signed again, and those not signed yet.
 **When the metal fill does not close,** the message says what you can change:
 the widths in ``fill_keepout``, or the position of a die.
 
+**When the router refuses a route,** the message quotes the router's own error,
+with the nets and the place where it names them. Before, it gave only the exit
+code.
+
 **Newly refused.** ``edit`` stops when you give it an option it has no use for:
 ``--observer`` or ``--observer-python`` with ``--sheet``, and ``--kicad-cli``
 with ``--board``. Before, it ignored them.
@@ -245,6 +249,10 @@ within one net, and ``interposer-pnr route`` ended without saying so. The router
 now goes over such a route once more, and refuses it with exit code 3 and the
 place if a gap remains.
 
+``route --rounds N`` lets the detailed router go over a dense design more often
+than the 5 times it does by default, up to 64 times. It needs a technology with
+two or more routing layers.
+
 ``power-check`` refuses a slanted wire, and a rail when OpenROAD leaves out one
 of the pads that feed it. The check of an edited board refuses zones, shapes and
 texts on metal inside a footprint. A hidden text is no longer refused.
@@ -270,9 +278,14 @@ A device on the interposer still cannot be on a net in a run: the flow refuses
 it, as v2026.12.1 did. The format, the export and the sheets in Xschem are
 prepared for it.
 
-The 3Dblox export (IHP-Open-ADK)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The ADK (IHP-Open-ADK)
+~~~~~~~~~~~~~~~~~~~~~~
 
+**A check of the drawn dies.** ``checks/dies_vs_placement.py`` compares the dies
+drawn in an assembly GDS with the places the ``.chiplet`` records. You run it on
+its own; a packaging-flow run does not (:ref:`adk_drawn_dies`).
+
+**The 3Dblox export.**
 OpenROAD reads the export of an assembly in which dies of two technologies use
 the same connection method, for example a processor and a PLL that both stand on
 the same copper pillars. With v2026.12.1, ``chiplet2dbx.py --pins`` wrote these
@@ -927,6 +940,12 @@ A run cannot use the connections file of an Xschem or Qucs-S sheet
     already written the sheet's connections into the file, and the run uses
     those.
 
+A signal that joins two dies cannot also have a pad of its own
+    The system file gives each port of a die one place. A port in a bus or a link
+    cannot also stand on an edge under ``external``, for example to bring the
+    signal out or to probe it, and the file is refused. A supply rail is not
+    affected.
+
 A stated current sets the width of a rail's wires, not the number of its vias
     For a rail with ``amps`` and ``current_density_ma_per_um``, the run checks
     the width of the wires. It does not count the via cuts where the rail
@@ -936,6 +955,16 @@ A stated current sets the width of a rail's wires, not the number of its vias
     from it: the step ``power-check`` includes the resistance of the vias in the
     drop. The rail's own ``amps`` only set the width; the step does not read them
     as the load. It does not compare the current of a cut with a limit either.
+
+A supply mesh from ``pdn-plan`` places vias under the supply pads
+    ``interposer-pnr pdn-plan`` runs a line on TopMetal1 through the supply pads
+    and joins each pad from below, so TopVia2 cuts lie under the openings of the
+    pillar pads and the wire-bond pads. The SG13G2 layout rules advise against
+    this in the recommended rule ``Pad.kR``, because the vias may be damaged
+    during packaging. The rule deck of the interposer does not test it, so a run
+    with such a mesh can pass every check. Ask whoever assembles the system
+    before you use such a mesh. We found no plan the tool accepts that joins the
+    pads in another way.
 
 ``power-check`` can show a voltage drop that is too high
     OpenROAD uses only part of a wire that runs across the preferred
