@@ -216,12 +216,11 @@ record keeps only the pair, so CI needs neither that commit nor its history.
 To check a recorded pair again, delete its entry and rerun with the variable.
 The entry drops out when the pins meet again.
 
-The version of each tool comes from ``ci/tool-versions.json`` of the pinned
-ADK-Tools, where that release has the file. It gives a version and the commit
-it belongs to. The script stops when that commit is not the one pinned here, or
-when the tool states another version itself. While ``src/ADK-Tools`` is behind,
-``STAGE_ACCEPT_LAG=<path>`` accepts the other commit by name: the table then
-does without that version, and the pair is recorded in the same file.
+The version of each tool comes from the tool itself: the reader of
+chiplet-system-spec, a ``VERSION`` file, ``pyproject.toml``, or
+``CMakeLists.txt`` for Chiplet Studio. For the KiCad plugin, gds2kicad and
+Chiplet Studio that number counts only when the pinned commit has a
+``CITATION.cff``; the releases before it are named by their release tag.
 
 The ``--cached`` diff lists the commits the move pulls in. Review the diff in the generated tables.
 It tells you exactly what changed in the code that this site makes claims

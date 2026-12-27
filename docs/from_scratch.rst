@@ -350,8 +350,11 @@ in carrier coordinates, meant for the supply mesh check against the rails
 and the requirement and for laying as reserved metal before the rest is
 routed. At this release the mesh step is pending: the planner's mesh is not
 one the supply stage draws, so the second typical application ships its
-rails as wide nets and without a mesh, and says so on its sheet. The drop
-along a rail and electromigration are not in this release.
+rails as wide nets and without a mesh, and says so on its sheet. A run checks the
+supply drop of a rail that states ``ir_drop_limit_percent``, from the current
+each die states for it (``power`` in ``system.chiplet``). It does not check
+electromigration. The width from ``amps`` covers the wires only, not the vias
+where the rail changes layer (:ref:`release_known_issues`).
 
 Where to go next
 ----------------

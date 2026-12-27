@@ -27,6 +27,7 @@ What one run produces
       <board>.chiplet.exportcontent.sha256   digest of the exporter-owned content
       <board>.hyp                            the HyperLynx netlist that drove the run
       MANIFEST.md                            what was produced this run, ticked
+      chiplets/<ref>/<file>.gds              a die GDS the .chiplet cannot reach as written
       layout/
         <board>_interposer.gds               interposer layout
         <board>_interposer.boundaries.json   chiplet boundary manifest
@@ -39,6 +40,8 @@ What one run produces
       reports/
         <board>_assembly_drc.lyrdb           ADK assembly DRC results
         <board>_cupillar_drc.json            Cu-pillar connection DRC summary
+        <board>_via_check.json               what the via check covered
+        <board>_net_names.json               net names written (carrier device on a net)
         <board>_fill_density.json            per-metal fill density (with fill)
         assembly_drc/                        DRC scratch directory
       logs/
@@ -69,7 +72,7 @@ drift apart.
   and a counter suffix is appended.
 
 ``MANIFEST.md`` is written at the end of every run. It lists the ``.chiplet``,
-the eight ``layout/`` products and the three reports, each with a checkbox
+the ``layout/`` products and the reports, each with a checkbox
 ticked according to what actually appeared on disk, so a partial run is visible
 without comparing directory listings. Optional products, the fill files for
 example, stay unticked when the run did not ask for them. The manifest also
@@ -93,9 +96,9 @@ image's venv, pre-set as ``KICAD_CHIPLET_PYTHON``. Open pcbnew and go to
 On a host install there are two steps, with the commands in
 :ref:`host_plugin_install`. First, link the repository's
 ``plugins/chiplet_export`` directory, not the repository root, into KiCad's
-scripting plugins folder. The version segment of that folder is the KiCad
-version whose configuration you are extending, ``9.0`` for a stock KiCad 9 and
-``9.99`` for the ADK fork (:doc:`/tools/01_kicad_adk_mod`). Second, give the
+scripting plugins folder. The version segment of that folder is ``9.99``, the
+version the ADK fork reports (:doc:`/tools/01_kicad_adk_mod`), or ``10.0`` for
+KiCad 10. :doc:`/install/02_host` says what was tried in each. Second, give the
 plugin a worker Python: the plugin itself runs inside KiCad's bundled
 interpreter, which has neither the KLayout module nor PyYAML, so the GDS worker
 runs as a subprocess under a venv of its own.
@@ -234,9 +237,11 @@ Pipeline options
     ``ExportOptions.io_pads_json``, which must already be in the planner's net
     names; the worker never renames them.
 
-*Cu-pillars*
-    Auto-generated from each flip-chip die's footprint pads when that die's
-    connection is a Cu-pillar stack. A pre-generated GDS can be supplied through
+*Landings*
+    Auto-generated from each flip-chip die's footprint pads when that die has a
+    connection method: Cu-pillar pads for a Cu-pillar stack, solder-bump pads
+    for a solder bump. A die whose method's landing cannot be drawn is refused.
+    A pre-generated Cu-pillar GDS can be supplied through
     ``ExportOptions.cupillar_gds``, which disables the auto-extraction.
 
 .. _export_per_die_settings:
@@ -389,7 +394,9 @@ The sequence
 
 ``run_export`` runs this, in order:
 
-1. Preflight the board, before anything exists on disk: a selected
+1. Preflight the board, before anything exists on disk: the board file is
+   compared with what KiCad loaded from it, and a via that KiCad made deeper or
+   a net that it changed is refused; a selected
    interconnect PDK root must hold its manifest, the die footprints marked
    with ``CHIPLET_PAD_DOMAINS`` must carry usable pad metadata, every other die
    must declare its ``DIE_OUTLINE_LAYER`` (`Per-die settings`_), and the
@@ -408,18 +415,19 @@ The sequence
    locations that drive Cu-pillar generation, the per-die ``CONNECTION``
    methods and the per-die ``DIE_THICKNESS_UM`` values.
 7. Validate the per-die method ids against the interconnect PDK manifest.
-8. Only now stage the intermediate ``.chiplet`` and the ``.hyp`` into the output
-   directory, so a validation failure leaves no partial artefact behind.
+8. Only now stage the intermediate ``.chiplet``, as the hidden file
+   ``.<board>.chiplet.staging``, and the ``.hyp`` into the output directory, so
+   a validation failure leaves no partial artefact behind.
 9. Run ``hyp_to_gds.py`` as a subprocess, streaming stdout and stderr into the
-   log.
+   log. It also checks each via against the metal of the other nets.
 10. Run the assembly DRC, if there is a complete GDS to check.
 11. Write ``MANIFEST.md`` and remove the workspace.
 
 .. note::
-   Step 9 rewrites the staged ``.chiplet`` in place. If the worker fails or is
-   cancelled it never gets that far, which would leave an unfinalised file
-   sitting under the exact name a good one would have. The orchestrator renames
-   it to ``<board>.chiplet.unfinalized`` and says so in the log, and
+   Step 9 finalises the staged file, and only when the worker succeeds does it
+   replace ``<board>.chiplet``. If the worker fails or is cancelled, an existing
+   ``.chiplet`` stays as it was, the staged file is kept as
+   ``<board>.chiplet.unfinalized``, and
    ``ExportResult.chiplet_path`` is left empty. A headless caller therefore
    never receives a path to a file its consumer will reject.
 
@@ -427,7 +435,9 @@ Turning a design into runner flags
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``build_cli_args`` is a pure function from ``ExportOptions`` to the argv handed
-to ``hyp_to_gds.py``. The mapping is direct:
+to ``hyp_to_gds.py``. The first argument is the ``.hyp`` file, or
+``--routed-geometry <path>`` in its place (:ref:`chiplet_export_headless`). The
+mapping of the options is direct:
 
 .. Hand-typed from build_cli_args in plugins/chiplet_export/pipeline/
    orchestrator.py, in its order. Nothing re-checks it: update it with the pin.
@@ -454,6 +464,8 @@ to ``hyp_to_gds.py``. The mapping is direct:
       - ``--seal-ring``
     * - ``nofill_regions_json``
       - ``--nofill-regions <path>``
+    * - ``board_check_json``
+      - ``--board-check <path>``
     * - ``emit_chiplet``
       - ``--update-chiplet-file <path>``: ``<output-dir>/<board>.chiplet``, or
         the staging file ``run_export`` passes instead
@@ -461,6 +473,10 @@ to ``hyp_to_gds.py``. The mapping is direct:
       - ``--system-chiplet <path>``
     * - ``die_layouts_json``
       - ``--die-layouts <path>``
+    * - ``carrier_devices_json`` with ``carrier_cells_gds``
+      - ``--carrier-devices <path> --carrier-cells <path>``
+    * - ``bumps_json``
+      - ``--bumps <path>``
     * - ``connection_type``
       - ``--connection-type <id>``
     * - ``die_connections``
@@ -600,9 +616,9 @@ Headless use
 Two headless entry points exist.
 
 ``chiplet_export_cli.py`` is the first-class command-line face of the pipeline,
-and ``chiplet-export`` in the tools image runs it. It must run under an
-interpreter that can ``import pcbnew``, which means the KiCad fork's
-interpreter; the image's command already does. The worker Python for the GDS
+and ``chiplet-export`` in the tools image runs it. To export a board it must run
+under an interpreter that can ``import pcbnew``, the one of the KiCad fork or of
+KiCad 10.0.9; the image's command already does. The worker Python for the GDS
 step is resolved separately through the discovery chain, and is usually a
 different interpreter.
 
@@ -611,6 +627,26 @@ different interpreter.
     chiplet-export \
         --board /path/to/board.kicad_pcb \
         --output-dir /path/to/outputs
+
+A second form does not read the board. It composes the layout from the document
+that ``interposer-pnr`` wrote for the routed interposer, and packaging-flow uses
+it for every run whose board you did not edit:
+
+.. code-block:: bash
+
+    chiplet-export \
+        --board /path/to/board.kicad_pcb \
+        --output-dir /path/to/outputs \
+        --system-chiplet /path/to/design.chiplet \
+        --routed-geometry /path/to/routed-geometry.json \
+        --name NAME --io-pads /path/to/io_pads.json \
+        --interposer-adapter intm4tm2 --interconnect-adapter ihp_cupillar
+
+The board file must exist but is not opened, no ``.hyp`` is written, and any
+Python 3 runs this form. Both adapters must be given; an empty
+``--interconnect-adapter`` means none. A design with carrier devices also needs
+``--carrier-devices`` and ``--carrier-cells``, and ``--bumps`` when a device has a
+terminal on a net. The plugin's ``CLI.md`` describes each option.
 
 Unlike the dialog, the command always asks for the complete assembly GDS and
 always runs the assembly DRC; the top cell is fixed at ``INTERPOSER``. The DRC
@@ -629,8 +665,10 @@ is required by default, and the exit status says how the run ended:
         ``.chiplet`` that could not be replaced, or a crash before the DRC.
     * - 2
       - The board, or the file given with ``--system-chiplet``,
-        ``--export-report`` or ``--die-layouts``, is missing, or KiCad cannot
-        read the board; also a usage error.
+        ``--export-report``, ``--die-layouts``, ``--routed-geometry``,
+        ``--io-pads``, ``--carrier-devices``, ``--carrier-cells`` or
+        ``--bumps``, is missing, or KiCad cannot read the board; also a usage
+        error.
     * - 3
       - The files were written and the assembly DRC did not pass: it failed,
         was refused or did not run.
@@ -755,9 +793,8 @@ Troubleshooting
       - Check the exit code in the status line. Worker stderr is preserved in
         the log under a ``[stderr]`` prefix, and in the run log under
         ``logs/``.
-    * - Cu-pillars missing in the 3D view
-      - Pillars are generated only when a die's connection is a Cu-pillar stack.
-        Set it per die or assembly-wide, then re-run.
+    * - Cu-pillars or solder bumps missing in the 3D view
+      - They are generated only when the die has a connection method. Set it per die or assembly-wide, then re-run.
     * - Plugin absent from External Plugins
       - Check the symlink, then *Tools > External Plugins > Refresh Plugins*.
         A failed import prints its traceback to KiCad's stdout.

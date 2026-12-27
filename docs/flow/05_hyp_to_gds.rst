@@ -21,7 +21,8 @@ structures, and writes the sidecar manifests the assembly checks consume.
     order in which the geometry is built.
 
 In the ADK-Tools image the worker is on the path as ``hyp-to-gds``. Outside the
-image it is ``hyp_to_gds.py`` at the root of the plugin checkout, run with a
+image it is ``plugins/chiplet_export/hyp_to_gds.py`` in the plugin checkout, run
+with a
 Python interpreter that has the ``klayout`` module installed.
 
 .. note::
@@ -34,8 +35,9 @@ Python interpreter that has the ``klayout`` module installed.
 What the converter consumes
 ---------------------------
 
-``hyp_to_gds.py`` takes one positional argument, the ``.hyp`` file, and reads
-these inputs:
+``hyp_to_gds.py`` takes the ``.hyp`` file as its one positional argument, or
+``--routed-geometry`` with the routed-geometry document of interposer-pnr in its
+place. This page describes the ``.hyp`` input. With it, the converter reads:
 
 ``.hyp`` (required)
     Board geometry from KiCad. The converter parses the ``STACKUP`` section
@@ -118,6 +120,8 @@ What it produces
     * - ``<stem>_cupillar_drc.json``
       - The per-die Cu-pillar DRC report from the interposer PDK's bump
         validator, aggregated across dies.
+    * - ``<stem>_via_check.json``
+      - What the check of the vias covered and what it could not judge.
     * - The finalised ``.chiplet``
       - Rewritten in place with ``--update-chiplet-file``: absolute or
         board-relative layout paths, interposer dimensions taken from the

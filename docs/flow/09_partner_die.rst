@@ -35,8 +35,10 @@ with five pads (``PAD_IN``, ``PAD_OUT``, two ``VDD`` pads as one port, and
 
 .. important::
    Before anything runs, check that the package names no layer number, layer
-   name or rule value of the owner's process. The flow carries every key of
-   the package into its records, and nothing scrubs it.
+   name or rule value of the owner's process. The derived files hold what is
+   in the package and nothing beyond it, and a word in a key that no tool
+   reads is carried along without a message. So the owner of the die reads the
+   package before handing it over: the flow does not filter it.
 
 2. Write the ready die
 ----------------------
@@ -51,8 +53,9 @@ with five pads (``PAD_IN``, ``PAD_OUT``, two ``VDD`` pads as one port, and
 
 The output folder must not exist yet and its parent must: with no ``dies/``
 folder the command refuses with ``PartnerDieRefused: dies is not a directory``
-and writes nothing. On success it writes four files into
-``dies/example_partner_die/`` and prints their digests:
+and writes nothing. On success it writes seven files into
+``dies/example_partner_die/``. Four of them are the ready die, and the command
+prints their digests:
 
 - ``layout.gds``, a pads-only layout, top cell ``example_partner_die``, drawn
   on the shared pad vocabulary (not on any layer of the owner's process), with
@@ -65,12 +68,16 @@ and writes nothing. On success it writes four files into
   signoff and references carried verbatim, and the reader release the writer
   ran under.
 
-``report.json`` holds the command, the package digest, the four output
-digests, which pad vocabulary the generator read (``adk`` when the ADK tree is
+The other three are ``declaration.json``, a copy of the package, and the die
+abstract, ``abstract.json`` and ``abstract.gds``, which is left out when it
+cannot be drawn.
+
+``report.json`` holds the command, the package digest, the digest of
+every file in the folder, which pad vocabulary the generator read (``adk`` when the ADK tree is
 reachable, else ``fallback``) and the refusal if there was one. Keep it with
 the design: it is the record of what was derived from which package.
 
-Run the same command twice on the same package and the four files are
+Run the same command twice on the same package and the files are
 byte-identical under the image's KLayout. Under another KLayout release, see
 :ref:`release_known_issues`.
 
@@ -206,9 +213,9 @@ file on the script channel is refused ("an acceptance is a person's decision,
 filed with a review only, form or terminal; nothing was signed"), and
 ``verify-sign`` never signs the die gate instead.
 
-``resume`` runs ``place-check``, ``bumps``, ``route``, ``export``, ``report``,
-``schematic``, ``signoff-check``, ``gds`` and ``interposer-drc``, then halts at
-the interposer gate, exit 2. Review the layout (placement, routing, margins),
+``resume`` runs ``place-check``, ``bumps``, ``route``, ``routed-geometry``,
+``net-pins``, ``export``, ``report``, ``schematic``, ``connection-sheet``,
+``signoff-check``, ``gds`` and ``interposer-drc``, then halts at the interposer gate, exit 2. Review the layout (placement, routing, margins),
 sign it with ``verify-sign runs/<stamp> --gate interposer`` and resume again.
 The run then runs ``drc`` and ``assembly-lvs`` and halts at the assembly gate;
 sign it with ``verify-sign runs/<stamp> --gate assembly`` and resume once

@@ -9,7 +9,7 @@ It admits each ready die from its contract (or builds it with
 :doc:`/tools/12_chiplet_flow`), places the dies and routes the carrier with
 :doc:`/tools/11_interposer_pnr`, writes the interposer and assembly GDS, runs
 the DRC decks, the terminal map and :doc:`/tools/09_assembly_lvs`, and halts
-for a person's signature at four checkpoints on the way. Everything it does is
+for a person's signature at up to four checkpoints on the way. Everything it does is
 recorded in a manifest that ``packaging-flow verify`` recomputes from the files
 on disk.
 
@@ -17,8 +17,8 @@ It is meant for chip and package designers putting several dies on one carrier,
 and for anyone bringing up a new die technology or interposer who wants the
 same checks on their own design. The technology, the dies and the carrier come
 from the input file and the registries it names, not from the flow. At this
-release those cover dies in IHP SG13G2 and GF180MCU on the IHP IntM4TM2
-interposer.
+release those cover dies in IHP SG13G2, IHP SG13CMOS5L and GF180MCU on the IHP
+IntM4TM2 interposer.
 
 Version |packaging-flow-version| ships in the ADK-Tools image as the ``packaging-flow`` command.
 It is licensed GPL-3.0-or-later.
@@ -34,7 +34,7 @@ This page covers ``run``, ``resume``, ``status``, ``map``, ``validate``,
 ``verify``, ``verify-status``, ``verify-run``, ``verify-sign``, ``sign-request``,
 ``verify-accept``, ``verify-open``, ``review-copy``, ``review-levels``,
 ``review-texts``, ``views``, ``net-pins``, ``summary``, ``check-board``,
-``edit``, ``place``, ``compare-nets``, ``gds-xor``, ``die-abstract``,
+``edit``, ``sheet``, ``place``, ``compare-nets``, ``gds-xor``, ``die-abstract``,
 ``floorplan-data``, ``device-facts``, ``device-geometry``, ``lvs-bundle``,
 ``lvs-verify``, ``fab-file``, ``state`` and ``tasks``.
 ``packaging-flow --help`` lists every subcommand of the version in your image, and ``packaging-flow <command>
@@ -117,14 +117,19 @@ go together with ``--skip``.
 
 The run is a fixed list of stages. The ones you see in ``status`` include
 ``spec``, ``elaborate``, ``terminals``, ``admit:<instance>`` (or ``build`` and
-``emit`` for a die built in the run), ``place-check``, ``bumps``, ``route``,
-``routed-geometry``, ``export``, ``gds``, ``drc``, ``terminal-map``,
-``assembly-lvs``, ``package-drc``, ``signoff-check`` and ``verdict``, with a
+``emit`` for a die built in the run), ``cosim-select``, ``place-check``,
+``bumps``, ``route``, ``power-check`` (when a rail states
+``ir_drop_limit_percent``), ``routed-geometry``, ``net-pins``, ``export``,
+``report``, ``schematic``, ``connection-sheet``, ``signoff-check``, ``gds``,
+``interposer-drc``, ``drc``, ``terminal-map``, ``assembly-lvs``,
+``package-drc`` and ``verdict``, in this order, with a
 ``halt:<gate>`` row at each checkpoint. A design finding before a checkpoint
 does not stop the run: it is recorded on its row, and the run is not green.
-Two failures do stop it at their row: a route that leaves two nets closer than
-the layer's spacing rule (:doc:`/tools/11_interposer_pnr`), and a metal fill
-that cannot meet the density rules (see `The layout`_).
+Some failures do stop it at their row, among them: a placement or a bump that is
+refused, a route that leaves a net open or two nets closer than the layer's
+spacing rule (:doc:`/tools/11_interposer_pnr`), a supply rail over its drop
+limit or with no result, a seal ring with something too close to it, and a
+metal fill that cannot meet the density rules (see `The layout`_).
 
 Placement works to the registry's ``ASM_b`` and ``ASM_g``, so a run that
 dispatches the assembly DRC deck refuses an interposer adapter that overrides
@@ -157,14 +162,11 @@ row (exit 1). It prints
 one line per metal, for example ``gds: the metal fill could not meet the
 density rules on Metal4: <n> % is covered, below the allowed <lo> to <hi> %``,
 then what usually causes it: dies covering too much of one area, or wires
-drawn too densely in one area. No signature waives it. For too little metal,
-this release suggests moving the dies apart or making the interposer larger. Do
-not rely on that: in our trials on one design, moving the dies further apart
-left less metal between them, and a larger interposer adds no room there. If
-the design states ``fill_keepout``, set smaller widths there and run again. They
-leave more room for fill, but bring it closer to the wires, which adds
-capacitance to them. Moving a die also moves the wires, so it can help or make
-it worse. ``verify`` refuses such a run with the same text. A report the row
+drawn too densely in one area. No signature waives it. For too little metal it
+says what you can do. If the design states ``fill_keepout``, set smaller widths
+there and run again. They leave more room for fill, but bring it closer to the
+wires, which adds capacitance to them. Otherwise move a die. That also moves the
+wires, so it can help or make it worse. ``verify`` refuses such a run with the same text. A report the row
 cannot read is recorded as a tooling failure, not as a statement about the
 design.
 
@@ -172,7 +174,8 @@ Checkpoints and signatures
 --------------------------
 
 A run halts at four gates in turn: ``die:<instance>`` (one per die), then
-``interposer``, ``assembly`` and ``external``. ``verify`` reports them as
+``interposer``, ``assembly`` and, for a system with an external interface,
+``external``. ``verify`` reports them as
 ``checkpoint 1`` (chiplet) to ``checkpoint 4`` (external). At each halt the run exits 2
 with a ``GatePending`` line that names the gate and the command that signs it.
 A halt is not a failure. A later run of the same design reuses a gate's
@@ -240,7 +243,8 @@ Away from a terminal, ``sign-request --gate <gate> --answers <file>`` writes
 the gate's request, ``$RUN/requests/<gate>.json``, from the run's map and your
 answers file, and ``verify-sign --answers <request>`` signs from it. Nothing is
 waived away from a terminal, and a request whose channel is a script is
-recorded as signed by a script, not reviewed.
+recorded as signed by a script, not reviewed. The channel is what the request
+states: the record does not prove who signed.
 ``verify-accept`` signs a die gate whose die needs a person's acceptance.
 
 Before the interposer signature, look at the layout. At that halt the run
@@ -344,9 +348,10 @@ Each row then gives the result, the check, and where the result comes from.
 die's build record" means that the flow did not run it: the result is what the
 die's supplier wrote down.
 
-The sheet of the whole run does not say which gates are signed: it prints
-``Final signature: none yet`` even when all four are. ``map`` shows the
-signature of each gate.
+The sheet of a run signed gate by gate closes with the gates that are signed, the
+ones that have to be signed again, and the ones not signed yet, for example
+``Signatures: U1 is signed; Interposer has to be signed again; Assembly is not
+signed yet.`` ``map`` shows the signature of each gate too.
 
 A row that is not a ``PASS`` has lines under it that say why and what to do
 next, with the command to use:
@@ -461,7 +466,7 @@ The file is JSON:
       "texts": [
         {"id": "3.1", "rev": 2,
          "text": "Every net joins the pins in our netlist, no wire swapped."},
-        {"id": "why.2.2", "rev": 1,
+        {"id": "why.2.2", "rev": 2,
          "text": "Our team signs timing and supply drop off separately."},
         {"id": "halt.routed", "rev": 1,
          "text": "the routed interposer waits: {open_command}, then {sign_command}."}
@@ -694,8 +699,8 @@ its checks again and stops at the first review that waits. The dies' signatures
 stay valid. The interposer, the assembly and the external gate need a new
 signature: the earlier ones are kept, but do not count for this board. What
 showed the earlier board is renamed, not deleted, for example ``views/`` to
-``views.draft-1/``; ``views $RUN`` draws the pictures again. ``net-pins`` and the
-route report still describe the wires the router drew.
+``views.draft-1/``; ``views $RUN`` draws the pictures again. ``net-pins``,
+``power-check`` and the route report still describe the wires the router drew.
 
 The wires you moved are in this run only. The ``system.chiplet`` holds no wires,
 so a new run routes them again. ``check-board`` works on a run of a
@@ -724,8 +729,10 @@ record them:
   would write into the file, writes nothing and exits 33. To write exactly that,
   run the command again without ``--list`` and with ``--base-sha256`` set to the
   hash the listing shows. A sheet drawn from an earlier state of the file is
-  refused (exit 31). ``--take-sheet`` takes the sheet as the new design, in the
-  same two steps.
+  refused (exit 31). ``--take-sheet`` takes the sheet as the new design: without
+  ``--list``, the first call shows the changes and the second one, with
+  ``--base-sha256``, writes them. :doc:`/edit_connections` goes through this step by step, for
+  KiCad, Xschem and Qucs-S.
 - ``edit <file.chiplet> --table <pins.csv>`` sets the nets between dies from a
   table with the header ``die,pin,net``, one row per die pin. Rails, external
   pins and carrier nets stay as the file has them.
@@ -779,7 +786,7 @@ with its id, size and turn, and the external pads by edge, before any routing.
 It binds and signs nothing. When it cannot be drawn, the last line says why,
 and that the placement was written, or that it is unchanged.
 
-In VS Code, the design's map (open the design's item in the Packaging Flow
+In VS Code, the design's map (open the design's item in the Runs
 view) shows the newest placement picture, with its path under it, while it
 matches the design's ``.chiplet`` as it is now. Once the ``.chiplet``
 changes by hand or by an edit that draws no picture, it shows none until
@@ -790,8 +797,9 @@ browser. If a new place gives the same, report it." For a picture larger than
 in a web browser."
 
 A system can also start from its handout. Its ``.chiplet`` leaves the
-die-to-die links out, and ``python -m packaging_flow.sheet_handout
-<file.chiplet>`` writes a handout folder beside it, named by its stem. The
+die-to-die links out, and ``packaging-flow sheet <file.chiplet>`` writes a
+handout folder beside it, named by its stem (``--out-dir`` picks another folder).
+It never replaces another sheet. The
 folder holds the die and system symbol libraries and a KiCad project whose
 sheet already draws what the file states: the dies placed, the rails and the
 external pads wired, and the pins of the links left free. Draw the links in a

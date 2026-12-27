@@ -32,7 +32,9 @@ assembly.
     * - ``type``
       - yes
       -
-      - ``die``, ``die_array``, ``interposer`` or ``substrate``.
+      - ``die``, ``die_array``, ``interposer``, ``substrate`` or
+        ``carrier_macro`` (from format 1.7, a device of the interposer's
+        technology placed on the interposer).
     * - ``technology``
       - no
       - ``""``
@@ -92,16 +94,31 @@ assembly.
       - no
       -
       - Array configuration, ``die_array`` only.
+    * - ``device``
+      - ``carrier_macro`` only
+      -
+      - Name of a device in the ``carrier_devices`` of the technology package,
+        for example ``cap_cmim``.
+    * - ``params``
+      - ``carrier_macro`` only
+      -
+      - Every parameter of the device with its value, ``{}`` for none.
     * - ``metadata``
       - no
       - ``{}``
       - Free-form key/value pairs.
 
-The four component types are the canonical values. The reference reader
+The five component types are the canonical values. The reference reader
 requires only a non-empty ``type`` string and does not reject other values, so
-a non-canonical type will load but no ADK consumer will know what to do with
-it: ``chiplet2dbx``, for example, accepts ``die`` and ``interposer`` only and
-requires exactly one interposer.
+a type outside the list loads, but no ADK consumer knows what to do with it.
+Not every consumer takes all five: ``chiplet2dbx`` accepts ``die`` and
+``interposer`` only and requires exactly one interposer.
+
+A ``carrier_macro`` states ``anchor: bbox_center`` with its ``device`` and
+``params``, and its ``position.z`` is 0, since the device is part of the
+interposer. The interposer's technology then states ``package_revision``, the
+revision of the package the device is from. Section *Format 1.7* of the
+specification has all the rules.
 
 Geometry: position, dimensions and anchor
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

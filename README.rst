@@ -43,9 +43,12 @@ How the site is generated and the authoring contract are on its page
 Release
 -------
 
-Released as part of the IHP Open ADK. The release page lists the commit of
-every repository in each release:
+Released as part of the IHP Open ADK. The release page says what is new:
 https://ihp-open-adk-docs.readthedocs.io/en/latest/install/00_release.html
+
+The commit of each repository in the release the site describes is on the page
+"How ADK-Tools is built and pinned":
+https://ihp-open-adk-docs.readthedocs.io/en/latest/tools/07_adk_tools_image.html
 
 License
 -------

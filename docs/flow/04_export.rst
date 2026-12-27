@@ -118,6 +118,7 @@ parentheses:
       reports/
         two_die_interposer_assembly_drc.lyrdb           deliverable
         two_die_interposer_cupillar_drc.json            deliverable
+        two_die_interposer_via_check.json               deliverable
         (assembly_drc/)                                 scratch
       (logs/)                                           scratch
 

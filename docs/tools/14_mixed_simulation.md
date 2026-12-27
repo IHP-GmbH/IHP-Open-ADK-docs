@@ -1034,6 +1034,10 @@ nothing about your design.
   read.
 - One temperature and one set of model sections per run. A pass does not cover other corners,
   and the record states that device accuracy and corners are not claimed.
+- Typical and corner sections of a PDK have no random parameters. In a run that loads a
+  statistical section, such as `mos_tt_stat` of `ihp-sg13g2`, do not give a parameter in a die's
+  netlist or in the bench the name of a random parameter of the PDK, such as
+  `mc_sg13g2_lv_nmos_ctl`: ngspice then uses the random value and gives no message.
 - All `rtl` dies share one set of `VERILOG_DEFINES`, and each has its own top module name.
 - All dies of one technology use one PDK entry.
 - A `B` source, or a controlled source or passive with an expression that reads a voltage, a

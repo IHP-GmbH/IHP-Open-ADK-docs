@@ -94,6 +94,8 @@ Directory tree
         Metal_Test_stripped.gds              curated: only the 58 I/O pads, with names
         metal_test_chiplet.pins.json         58-pad pin list with reviewed side/type
         metal_test_chiplet.g2kproj           saved gds-to-kicad GUI session
+        metal_test_contract/
+          die-contract.json                  the die contract
       kicad/                                 the human-authored source
         two_die_interposer.kicad_pro
         two_die_interposer.kicad_sch
@@ -119,6 +121,7 @@ Directory tree
         reports/
           two_die_interposer_assembly_drc.lyrdb
           two_die_interposer_cupillar_drc.json
+          two_die_interposer_via_check.json
 
 Four more paths appear once you regenerate, and are deliberately not tracked:
 ``outputs/two_die_interposer.hyp``, ``outputs/layout/two_die_interposer_complete.gds``,

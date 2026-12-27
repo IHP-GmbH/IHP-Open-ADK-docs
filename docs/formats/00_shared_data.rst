@@ -19,7 +19,7 @@ repositories read it. Each row links the page that documents the datum itself.
     code, the build stops. A tool that reads a file only to verify it counts
     as a reader. Readers in tools that are not public yet
     (``interposer-pnr``, ``packaging-flow``, ``assembly-lvs``,
-    ``chiplet-cosim``, ``chiplet-flow``) are checked at the commits the
+    ``chiplet-cosim``, ``chiplet-die-flow``) are checked at the commits the
     ADK-Tools image stages when the documentation is regenerated for a
     release.
 

@@ -260,7 +260,7 @@ pad source per die.
         --chiplet outputs/two_die_interposer.chiplet \
         --pillars outputs/layout/two_die_interposer_complete.pillars.json \
         --pins U1=chiplets/metal_test_chiplet.pins.json \
-        --gds-pads U2 \
+        --pins U2=chiplets/metal_test_chiplet.pins.json \
         --tolerance-um 1.0 \
         --json report.json
 

@@ -4,7 +4,9 @@ Overview
 .. include:: /common.inc
 .. include:: /adk/tables/_rule_counts.inc
 
-This page is the map of the whole flow. Read it once before starting, then work
+This page is the map of the flow you drive in KiCad. For the flow that runs by
+itself from one ``system.chiplet``, see :doc:`/tools/10_packaging_flow`. Read
+this page once before starting, then work
 through :doc:`/flow/02_die_to_kicad` onwards.
 
 What goes in and what comes out
@@ -18,8 +20,9 @@ The flow takes three kinds of input:
    the layer that carries the die outline, which sizes the die. Nothing else is
    interpreted, so a die stripped down to those layers, or a black-boxed one,
    works as well as a full one; the complete assembly GDS places whatever the
-   die GDS contains. The dies keep their own PDKs, and the flow never checks
-   their internals.
+   die GDS contains. The dies keep their own PDKs, and the stages on this page
+   never check their internals. A packaging-flow run also runs a die's own DRC
+   deck where it has one.
 
 **An interposer technology.**
    A KLayout technology describing the substrate the dies are mounted on:
@@ -73,8 +76,10 @@ The flow at a glance
           Chiplet Studio and chiplet2dbx.py over those artefacts.
     :width: 85%
 
-    The design flow, from die layouts and an interposer technology
-    through to a checked assembly. The eight stages are grouped into three
+    The design flow through a board that you draw, from die layouts and an
+    interposer technology to a checked assembly. A run of
+    :doc:`/tools/10_packaging_flow` goes another way: it routes the interposer
+    itself. The eight stages are grouped into three
     phases, and the numbers match the stage table below.
 
 The same pipeline, seen as the files each stage consumes and writes:
@@ -157,6 +162,34 @@ runs the assembly, stages 4 and 5 take another input: interposer-pnr writes
 the routed wires and vias as a routed-geometry document, and the run composes
 the interposer and complete GDS from it, with no HyperLynx file in between.
 Only a board a person edited after the run sent it is composed from the board.
+These tools do the work on that path:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 26 46 28
+
+    * - Tool
+      - What it does
+      - Documented in
+    * - chiplet-die-flow
+      - Builds a die, or makes a ready die from a package you declare. This
+        comes before the run.
+      - :doc:`/tools/12_chiplet_flow`
+    * - interposer-pnr
+      - Places the dies and routes the interposer
+      - :doc:`/tools/11_interposer_pnr`
+    * - Chiplet Export plugin
+      - Writes the interposer GDS and the complete GDS
+      - :doc:`/tools/02_chiplet_export_plugin`
+    * - ``run_drc.py`` (ADK)
+      - Runs the assembly rules
+      - :doc:`/adk/05_run_drc`
+    * - assembly-lvs
+      - Compares the drawn assembly with its nets
+      - :doc:`/tools/09_assembly_lvs`
+    * - chiplet-cosim
+      - Simulates the dies together, on a finished run or by hand
+      - :doc:`/tools/13_chiplet_cosim`
 
 The pivot artefact: ``.chiplet``
 --------------------------------

@@ -233,6 +233,22 @@ Tools
         internals, devices or electrical behaviour. Ships in the ADK-Tools
         image. See :doc:`/tools/09_assembly_lvs`.
 
+    checkpoint
+        A point at which a :term:`packaging-flow` run stops until a person has
+        looked at the results and signed. A run has one for the dies, one for the
+        interposer and one for the assembly, and a fourth, the external checks,
+        when the system has an external interface.
+
+    chiplet-cosim
+        The engine that simulates the dies together, connected as the system
+        file says, and writes one verdict record per run. See
+        :doc:`/tools/13_chiplet_cosim`.
+
+    chiplet-die-flow
+        The command that builds a die with LibreLane, or packs a finished one,
+        and hands it over as a ready die with its contract. See
+        :doc:`/tools/12_chiplet_flow`.
+
     Chiplet Studio
         The 3D assembly viewer and ``.chiplet`` editor.
 
@@ -242,7 +258,18 @@ Tools
 
     hyp_to_gds
         The converter that turns board-level routing into fabricable assembly
-        geometry, and that emits the boundary and pillar manifests.
+        geometry, and that emits the boundary and pillar manifests. In a run it
+        takes the routed geometry of :term:`interposer-pnr` in place of a
+        HyperLynx netlist.
+
+    interposer-pnr
+        The engine that places the dies on the interposer and routes its metal,
+        a proof of concept. See :doc:`/tools/11_interposer_pnr`.
+
+    packaging-flow
+        The engine that runs the whole flow from one ``system.chiplet`` file,
+        records every step and stops at each :term:`checkpoint`. See
+        :doc:`/tools/10_packaging_flow`.
 
     DRU
         KiCad's custom design rule format. The ADK generates a section of it so

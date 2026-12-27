@@ -5,8 +5,9 @@ Architecture
 .. include:: tables/_rule_counts.inc
 
 This page describes how the ADK is put together and why. It covers the geometric
-axis, which is what this release ships; :doc:`/intro/01_what_is_the_adk` sets out
-both axes of assembly verification. Most of the structure below follows from one
+axis, assembly DRC, which the ADK rule decks check. The release checks the other
+axis, connectivity, with ``assembly-lvs`` (:doc:`/tools/09_assembly_lvs`), and
+:doc:`/intro/01_what_is_the_adk` sets out both. Most of the structure below follows from one
 decision: the assembly rules must not know any fabrication layer number of any
 PDK. Everything else, the adapters, the boundary manifest, the shared registries,
 exists to make that decision hold.
@@ -18,11 +19,12 @@ The ADK sits one abstraction layer above all PDKs.
 
 .. figure:: /_figures/rolemodel.*
     :align: center
-    :alt: The ADK as a single layer above the chiplet and interposer PDKs, reaching each one only through an adapter.
+    :alt: The ADK as a single layer above the PDKs. It reaches the interposer PDK through an adapter and the interconnect PDK through an optional second one, and of each chiplet it reads only the die outline from the boundary manifest.
     :width: 90%
 
-    The role model. The ADK sits one abstraction layer above every PDK
-    and reaches each one only through an adapter.
+    The role model. The ADK sits one abstraction layer above every PDK. It
+    reaches the interposer through an adapter and sees each chiplet only as a
+    boundary from the manifest.
 
 Each PDK owns its own fabrication rules, and the ADK governs only the
 interactions between chiplets and the interposer. The consequence worth stating
@@ -34,13 +36,11 @@ the same way it would reach any other substrate.
 
 .. note::
    Several version numbers are in play and they are deliberately independent.
-   The adapter contract, the ``config/*.json`` registries, the package
-   ``VERSION`` file and the ADK ``README.md`` all read |adk-config-version|, the
-   release in which the interconnect axis landed. The boundary-manifest schema
-   version (``1.0.0``) is a separate axis, pinned on its own. The ADK's
-   ``CHANGELOG.md`` is the authoritative record of what has landed, and a test
-   in the ADK enforces that ``VERSION`` and every ``config/*.json`` version key
-   match its latest released entry.
+   The ``VERSION`` file holds the version of the ADK, and ``CHANGELOG.md`` says
+   what each version brought. The ``config/*.json`` registries carry the number
+   of their own content, |adk-config-version|, which stays when a new ADK
+   version leaves them as they are. The boundary-manifest schema version
+   (``1.0.0``) is a separate axis, pinned on its own.
 
 The abstraction boundary
 ------------------------

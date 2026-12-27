@@ -11,8 +11,8 @@ Installing on the host
     host-installed versions is gated by the verify stage, so when something
     behaves differently from the container, the container is right.
 
-Read this page if you already have a KiCad or KLayout installation you need to
-keep, if you cannot run Docker, or if you are developing one of the tools and
+Read this page if you already have a KLayout installation you need to keep,
+if you cannot run Docker, or if you are developing one of the tools and
 want it on your own machine. You can also install a subset: the tools are
 independent programs that find each other through the environment described in
 :doc:`/install/03_environment`, so a host installation of only the ADK and
@@ -163,12 +163,14 @@ the way the image does:
 ``pcbnew`` Python module on the system path, and the headless export pipeline,
 the plugin's test suite and the reference design regeneration all depend on it.
 
-You do not strictly need the fork to use the flow. The chiplet export plugin is
-a pcbnew action plugin and the writers are pure Python, so a stock KiCad 9.0
-runs the export. What the fork adds is the C++ side: the headless
-``ExportBoardToChipletFile`` and ``ExportBoardToHyperlynxFile`` functions
-exposed through SWIG, which back the plugin's byte-exact writer parity tests.
-The legacy ``File > Export > Chiplet...`` menu action has been removed from
+The export was run from start to end, from the command line, in two KiCads: the
+KiCad fork of the ADK and the stock KiCad 10.0.9. The export dialog and the
+layout work were not tried in 10.0.9. KiCad 9.0.2 cannot read the boards. In
+KiCad 10 the export reads the layer stack from the board file, so save the board
+after you change the stack. What the fork adds to the export is a C++ side: the
+headless ``ExportBoardToChipletFile`` and ``ExportBoardToHyperlynxFile``
+functions exposed through SWIG, which back the plugin's byte-exact writer parity
+tests. The legacy ``File > Export > Chiplet...`` menu action has been removed from
 the fork; in the GUI, the plugin is the entry point for a ``.chiplet``.
 ``File > Export > Hyperlynx...`` is still there. It calls the same C++
 exporter as ``ExportBoardToHyperlynxFile``, so it writes the same ``.hyp`` as
@@ -204,10 +206,12 @@ Python package.
 
     git clone https://github.com/IHP-GmbH/Chiplets-KiCad-Plugin.git
     PLUGIN="$PWD/Chiplets-KiCad-Plugin/plugins/chiplet_export"
-    ln -s "$PLUGIN" ~/.config/kicad/9.0/scripting/plugins/chiplet_export
+    mkdir -p ~/.config/kicad/9.99/scripting/plugins
+    ln -s "$PLUGIN" ~/.config/kicad/9.99/scripting/plugins/chiplet_export
 
-Adjust the version directory to your KiCad installation. Restart pcbnew and the
-action appears under ``Tools > External Plugins > Chiplet Export``.
+The fork reports version 9.99, so its configuration is in ``9.99``; that of
+KiCad 10 is in ``10.0``. Restart pcbnew and the action appears under
+``Tools > External Plugins > Chiplet Export``.
 
 The worker interpreter needs ``klayout`` and ``PyYAML``, which KiCad's bundled
 Python does not have. The plugin looks for ``.venv/bin/python3`` next to itself

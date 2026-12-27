@@ -13,7 +13,8 @@ The words are the engine's but for EDITS. A reader of this site has the image
 and no repository, so the page leads with the installed command, names files by
 where the image holds them, and says what the image sets. Each edit replaces a
 passage that has to be in the source exactly once: a passage that changed stops
-the build, and the edit is read again against the new text. A link to another
+the build, and the edit is read again against the new text. A source that already
+holds the page's own words in its place needs no edit. A link to another
 page of the engine becomes that page's path in the image.
 
 The public build has no such checkout. There the committed page is left as it
@@ -189,6 +190,12 @@ To see a failing design, change `assign tx = en;` to
     ("refused: finalize it first.\n",
      "refused: use the assembly document written from it, such as the `design.chiplet` of a\n"
      "packaging-flow run.\n"),
+    ("- All `rtl` dies share one set of `VERILOG_DEFINES`,",
+     "- Typical and corner sections of a PDK have no random parameters. In a run that loads a\n"
+     "  statistical section, such as `mos_tt_stat` of `ihp-sg13g2`, do not give a parameter in a die's\n"
+     "  netlist or in the bench the name of a random parameter of the PDK, such as\n"
+     "  `mc_sg13g2_lv_nmos_ctl`: ngspice then uses the random value and gives no message.\n"
+     "- All `rtl` dies share one set of `VERILOG_DEFINES`,"),
 )
 
 #: A label above a file's text: the example's files are named as in its folder,
@@ -206,11 +213,15 @@ def render(source, ref):
     if not HEADER.match(source):
         fail("{} does not start with its licence comment".format(SOURCE))
     text = HEADER.sub("", source, count=1)
+    stale = []
     for old, new in EDITS:
         found = text.count(old)
+        # The page's words may hold the passage itself, as an addition does.
+        if new and text.count(new) == 1 and found == new.count(old):
+            continue
         if found != 1:
-            fail("{} at {} holds this passage {} times, not once; read the edit again in {}:\n{}".format(
-                SOURCE, ref[:12], found, os.path.basename(__file__), old))
+            stale.append("{} times, not once:\n{}".format(found, old))
+            continue
         text = text.replace(old, new)
     text = EXAMPLE_LABEL.sub(r"`\1`", text)
     text = FILE_LABEL.sub(lambda m: "`{}{}`:".format(STAGING, m.group(1)), text)
@@ -218,11 +229,13 @@ def render(source, ref):
         m.group(1), STAGING, m.group(2)), text)
     # Pygments' "spice" is another language, not the netlist's.
     text = text.replace("```spice\n", "```text\n")
-    left = LEFT_OVER.search(text)
-    if left:
+    for left in LEFT_OVER.finditer(text):
         line = text.count("\n", 0, left.start())
-        fail("{} at {} still says {!r}, which a reader of this site cannot use: {}".format(
-            SOURCE, ref[:12], left.group(0), text.split("\n")[line]))
+        stale.append("still says {!r}, which a reader of this site cannot use: {}".format(
+            left.group(0), text.split("\n")[line]))
+    if stale:
+        fail("{} at {} does not fit the edits in {} in {} place(s):\n{}".format(
+            SOURCE, ref[:12], os.path.basename(__file__), len(stale), "\n".join(stale)))
     text = text.rstrip("\n") + "\n" + LICENCE.format(source=SOURCE, ref=ref[:12])
     return BANNER.format(script=os.path.basename(__file__), source=SOURCE, engine=ENGINE,
                          ref=ref) + text

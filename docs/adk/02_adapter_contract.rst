@@ -358,9 +358,8 @@ uses for the injected boundary manifest.
 adapter or a per-method file none of its parts enter the eval chain (see
 :ref:`adk_ixn_additive`), and interposer adapters written before that axis
 existed still load unchanged. ``CHANGELOG.md`` in the ADK is the authoritative
-per-release record of the contract; the ``VERSION`` file and the ``version`` keys
-in every ``config/*.json`` track its latest released entry, and a test enforces
-that they agree.
+per-release record of the contract, and a test holds the ``VERSION`` file to its
+latest released entry.
 
 Writing an adapter for a new interposer
 ---------------------------------------

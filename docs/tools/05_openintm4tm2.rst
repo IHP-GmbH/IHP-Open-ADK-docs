@@ -10,7 +10,9 @@ back-end interposer. It is the substrate the reference flow assembles onto, and
 from the ADK's point of view it is simply one more PDK reached through an
 adapter: the ADK never reads a layer number from it.
 
-Repository: |interposer-repo|. Apache-2.0.
+Repository: |interposer-repo|. Apache-2.0, except three folders under
+``libs.tech/klayout/python``: ``pycell4klayout-api`` and the callbacks in
+``intm4tm2_pycell_lib/callbacks`` are GPL-3.0, ``pypreprocessor`` is MIT.
 
 .. warning::
    OpenIntM4TM2 is a |current-status|, and its own README states that DRC and
@@ -37,9 +39,10 @@ localized backside etch (LBE).
     Cross-section of the IntM4TM2 interposer: four aluminium metals (Metal4,
     Metal5, TopMetal1, TopMetal2) on a silicon carrier, with the
     thin-film resistor between Metal4 and Metal5, the MIM capacitor between Metal5
-    and TopMetal1, and the top passivation. The dielectric constants and layer
-    thicknesses are the typical-corner values published in the PDK extraction
-    stackup. Cu-pillar bumps are interconnect elements attached into the pad
+    and TopMetal1, and the top passivation. The thicknesses of the metals, the
+    oxides and the nitride and the dielectric constants are the typical-corner
+    values of the PDK's extraction stackup, which has no MIM capacitor and no
+    thin-film resistor. Cu-pillar bumps are interconnect elements attached into the pad
     openings, not part of the fabrication stack.
 
 Three consequences follow, and they explain most of the PDK.
@@ -520,24 +523,36 @@ way the SG13G2 open PDK serves its own pycell library.
         pad size; ``Passiv:pillar`` 9/35 at the opening; optional nofill
         circles. 256-point circles, the discretisation the assembly flow and
         the ``copperpillar`` DRC tolerances assume.
+    * - ``SolderBumpPad``
+      - ``diameter`` (passivation opening, default ``60u``), ``passEncl``
+        (TopMetal2 enclosure, default ``10u``), ``addFillerEx``
+      - The landing for a die on a solder bump, drawn as ``CuPillarPad`` is:
+        TopMetal2 134/0, ``dfpad:sbump`` 41/36 and ``Recog:sbump`` 99/36 at pad
+        size; ``Passiv:sbump`` 9/36 at the opening.
     * - ``cmim``
       - ``w``, ``l`` (default ``6.99u``), ``C`` and ``Calculate`` for
-        capacitance-driven sizing. A size the DRC would reject draws nothing
+        capacitance-driven sizing; ``topMetalTerminals`` (``nil`` or ``t``).
+        A size the DRC would reject draws nothing
         and prints why.
       - MIM 36/0 plate, Metal5 67/0 bottom plate, TopMetal1 126/0 top plate,
         ``Vmim`` 129/0 via array, the terminals ``PLUS`` 126/2 and ``MINUS``
         67/2, TEXT 63/0 labels. Ported from the SG13G2 open PDK cell.
     * - ``tfr``
       - ``w``, ``l`` (default ``2.5u`` x ``3.5u``, the smallest),
-        ``contactRows`` (default 1, the only value the LVS takes)
+        ``contactRows`` (default 1, the only value the LVS takes),
+        ``topMetalTerminals`` (``nil`` or ``t``)
       - ThinFilmRes 146/0 film with ``Via4`` rows and a Metal5 landing at each
         end, terminals ``PLUS`` and ``MINUS`` on Metal5 pin 67/2.
     * - ``inductor2``, ``inductor3``
       - ``w`` (default ``2u``), ``s`` (``2.1u``), ``d`` (inner diameter),
         ``nr_r`` (turns, always even for ``inductor3``)
       - Octagonal spiral on TopMetal2 134/0 with its crossings on TopMetal1
-        126/0. ``inductor3`` has a centre tap. There is no simulation model
-        yet. The inductance the cell's dialog shows is a rough estimate and can
+        126/0. ``inductor3`` has a centre tap. The ngspice models hold for a
+        part of the sizes: ``w`` 6 to 20 um, ``s`` 2.1 to 5 um, ``d`` up to
+        400 um and at least 80 um for ``inductor3``, 3 turns for ``inductor2``
+        and 2 for ``inductor3``. The default
+        sizes are outside this range. The models were compared with
+        simulations, not with silicon. The inductance the cell's dialog shows is a rough estimate and can
         be tens of percent too high for small coils. ``packaging-flow
         device-facts`` shows a value calculated from the drawn geometry, with
         its conditions.
@@ -556,6 +571,11 @@ way the SG13G2 open PDK serves its own pycell library.
         ``EdgeSeal`` and the four metals on one footprint, the ``Via4``,
         ``TopVia1`` and ``TopVia2`` rings, a ``Passiv`` ring outside it, and
         two TEXT 63/0 labels. Origin at the lower-left corner of the outline.
+
+With ``topMetalTerminals`` set to ``t``, the terminals of a ``cmim`` or a
+``tfr`` that lie on Metal5 come up to a bar of TopMetal1. The default is
+``nil``. A device that a design places on the interposer through the technology
+manifest is drawn with ``t``, so it is larger than the default cell.
 
 .. note::
    ``bondpad`` and ``CuPillarPad`` are deliberate complements. ``bondpad``
@@ -838,14 +858,14 @@ correct for the interposer stack and surprises people used to ordinary SMD parts
 The family is keyed by round capacitance rather than by round plate dimensions,
 from ``CMIM_10fF`` to ``CMIM_5pF``, with each member's ``w = l`` being the
 grid-snapped square-cap solution for its nominal value (every member lands within
-about 0.1 percent of nominal). ``scripts/cmim_footprint_gen.py`` generates them,
-and can solve an arbitrary target on demand:
+about 0.1 percent of nominal). ``libs.tech/kicad/scripts/cmim_footprint_gen.py``
+generates them, and can solve an arbitrary target on demand:
 
 .. code-block:: bash
 
-    python3 scripts/cmim_footprint_gen.py --cap 250f --out my_cmim.kicad_mod
-    python3 scripts/cmim_footprint_gen.py --w 12u --l 8u --out my_cmim.kicad_mod
-    python3 scripts/cmim_footprint_gen.py --family --outdir my_cmim.pretty
+    python3 libs.tech/kicad/scripts/cmim_footprint_gen.py --cap 250f --out my_cmim.kicad_mod
+    python3 libs.tech/kicad/scripts/cmim_footprint_gen.py --w 12u --l 8u --out my_cmim.kicad_mod
+    python3 libs.tech/kicad/scripts/cmim_footprint_gen.py --family --outdir my_cmim.pretty
 
 Without ``--outdir``, ``--family`` rewrites the family the PDK ships in
 ``intm4tm2.pretty``, which only a writable checkout of the PDK allows.
@@ -892,6 +912,12 @@ for ``libs.tech/klayout``.
       - ``intm4tm2.lyp`` for 2D rendering and, through the ``intm4tm2``
         stackup, the ``attachment_surface_z`` that interconnect fragments
         offset against
+    * - interposer-pnr
+      - The stack and the KiCad rule and project files the manifest names, and
+        the routing descriptor when ``--tech`` names the manifest
+    * - packaging-flow
+      - The technology manifest, for the stack, the layer sheet, the wire bond
+        profiles and the devices on the interposer
     * - ADK assembly DRC
       - Nothing directly. It reaches the interposer only through the
         ``intm4tm2`` adapter, which is a file in the ADK, not in this PDK.
@@ -901,14 +927,15 @@ The last row is the important one. See :doc:`/adk/01_architecture`.
 From 0.4.0 the tree also ships a technology manifest,
 ``libs.tech/adk/technology.json``. It says where a design flow finds this
 PDK's files (the layer sheet, the routing descriptors, the stack, the DRC and
-the KiCad template) and states facts about the PDK (its grid, its attach
-methods and its seal ring cell). Its paths are relative to the repository root.
+the KiCad template) and states facts about the PDK: its grid, its attach
+methods, its seal ring cell, and the devices a design may place on the
+interposer (``cap_cmim``, ``inductor2``, ``inductor3`` and ``tfr``). Its paths are relative to the repository root.
 The routing descriptors sit under ``libs.tech/adk/routing/``, one per variant
-(``base`` and ``rdl2``), each bound by its sha256 in the manifest. In this
-release no engine routes from them
-directly: ``interposer-pnr`` routes from its own copies of the descriptors,
-which one of its tests holds byte-equal to the ones named here
-(:doc:`/formats/00_shared_data`).
+(``base``, ``rdl2`` and ``rdl2_sbump``), each bound by its sha256 in the
+manifest. ``interposer-pnr`` routes from them when ``--tech`` names this
+manifest, ``--tech <root>/libs.tech/adk/technology.json#rdl2`` for instance. With
+a descriptor name instead, the default in packaging-flow, it routes from its own
+copies (:doc:`/formats/00_shared_data`).
 
 .. note::
    The ``assembly`` deck used to live in this repository and was promoted out of
@@ -971,7 +998,9 @@ a reference route.
 
 ``libs.tech/ngspice/models/`` carries the ``cap_cmim`` subcircuit and its
 corners, ported from the SG13G2 open PDK and trimmed to the devices the
-interposer actually has. ``libs.tech/xschem/intm4tm2_pr/`` is the xschem symbol
+interposer actually has. ``resistors_mod.lib`` models the ``tfr`` with one
+nominal value, which is assumed and not confirmed, and has no corners.
+``inductors_mod.lib`` models the two inductors. ``libs.tech/xschem/intm4tm2_pr/`` is the xschem symbol
 library, and the KiCad symbols above are pinned to it by test so the two
 schematic flows cannot disagree on pin order.
 

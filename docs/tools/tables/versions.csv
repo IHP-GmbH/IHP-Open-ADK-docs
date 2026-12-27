@@ -1,6 +1,6 @@
 "IHP-Open-ADK","Assembly Design Kit","Apache-2.0","0.3.0","30f7e13"
 "chiplet-system-spec","Interchange format specification","Apache-2.0","reader 1.44.0","3ee25a3"
-"OpenIntM4TM2","Interposer PDK","Apache-2.0","0.22.0 (pyproject.toml)","90c258b"
+"OpenIntM4TM2","Interposer PDK","Apache-2.0, parts GPL-3.0 and MIT","0.22.0","90c258b"
 "IHP-Interconnect-IntM4TM2","Interconnect PDK","Apache-2.0","0.2.0","e258d13"
 "KiCad-ADK-MOD","KiCad fork","GPL-3.0-or-later","not pinned here",""
 "Chiplets-KiCad-Plugin","KiCad chiplet export plugin","GPL-3.0-or-later","v2026.12.1","f574bb7"

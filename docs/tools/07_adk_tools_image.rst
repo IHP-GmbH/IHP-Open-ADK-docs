@@ -400,14 +400,21 @@ The version story
 -----------------
 
 There is no single ecosystem version number, and inventing one would be a lie.
-Four independent axes exist:
+Five independent axes exist:
 
 Semantic version of the ADK
     ``IHP-Open-ADK`` carries a ``VERSION`` file. It describes the rule decks,
     the adapters and the registries, and it moves when their behaviour moves.
 
+Version of each tool
+    Every tool has a number of its own, which moves when its program changes and
+    not with each release. ADK-Tools, this documentation and adk-examples have
+    only the release tag. To cite one tool, use the ``CITATION.cff`` in its
+    repository. To name the whole set you worked with, give the release tag.
+
 Calendar tag of the image
-    ADK-Tools releases as ``vYYYY.MM``. It describes a combination of tools,
+    ADK-Tools releases as ``vYYYY.MM``, and as ``vYYYY.MM.N`` for a point
+    release. It describes a combination of tools,
     not a feature set, so a calendar tag is the honest scheme: the only thing
     the tag really asserts is *this set of revisions was verified together on
     this date*.
@@ -461,6 +468,7 @@ build.
 
 .. literalinclude:: /install/_recipe/update.sh
     :language: bash
+    :start-after: SPDX-License-Identifier
 
 The sibling checkouts have to hold the new pins (a ``git fetch`` in each), and
 the adk-examples checkout has to hold die records that match the new
@@ -484,11 +492,14 @@ Testing one tool at a different revision
 ----------------------------------------
 
 This is the main reason the image exists: it lets you change exactly one
-variable and hold the other six fixed.
+tool and hold all the others fixed. For a flow engine, which is not a submodule,
+change its ``STAGE_<NAME>_REF`` line in ``staging.pin`` and regenerate the pin set.
+For a submodule:
 
 .. code-block:: bash
 
-    # follow the branch .gitmodules names (dev for every tool at this release)
+    # .gitmodules follows the branch you are on; on a release tag the update is refused
+    git switch dev
     git submodule update --remote tools/adk
     git add tools/adk
     python3 -B ci/pin_set.py    # the pin set records every staged gitlink
@@ -547,7 +558,8 @@ rebuild.
 Releases
 --------
 
-Releases use calendar versioning, ``vYYYY.MM``. Development happens on a ``dev``
+Releases use calendar versioning, ``vYYYY.MM``, and ``vYYYY.MM.N`` for a point
+release. Development happens on a ``dev``
 branch, where submodule bumps and new tools land first and are verified.
 ``main`` is the stable branch: it moves only at a release, by promotion from
 ``dev``, and it carries the release tags.

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # Copyright 2026 IHP Open ADK Authors
+# SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,7 +13,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# SPDX-License-Identifier: Apache-2.0
 #
 # Configuration file for the Sphinx documentation builder.
 
@@ -36,9 +36,9 @@ def _adk_version():
     """Version of the documented ADK.
 
     Read from the pinned submodule's VERSION file, which is the authoritative
-    source (tests/test_config_consistency.py in the ADK enforces that VERSION
-    and every config/*.json version key agree). Fall back to git describe only
-    if the submodule is not checked out, and to "unknown" if that also fails.
+    source (the ADK's own tests hold it to the change list). Fall back to git
+    describe only if the submodule is not checked out, and to "unknown" if that
+    also fails.
     Read the Docs clones shallow, so git describe alone is not reliable.
     """
     version_file = os.path.join(SRC_DIR, "IHP-Open-ADK", "VERSION")

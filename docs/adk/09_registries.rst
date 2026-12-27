@@ -24,10 +24,10 @@ Version discipline
 ------------------
 
 All four registries carry a ``version`` key, and all four read
-|adk-config-version| today. That is not a coincidence maintained by hand: a test
-in the ADK reads the first released heading in ``CHANGELOG.md`` and asserts that
-the ``VERSION`` file and every ``config/*.json`` version key equal it. A skew
-between them fails CI.
+|adk-config-version|. It is the number of their content, not of the ADK: the
+``VERSION`` file has that one, and a new ADK version that changes no registry
+leaves the four keys as they are. Tests in the ADK hold ``VERSION`` to the first
+released heading in ``CHANGELOG.md``, and the four keys to one number.
 
 The sidecar schemas version independently, because they describe a data contract
 between separate tools rather than the ADK release, and their readers pin them
@@ -284,7 +284,8 @@ Changing a registry
   home for a new assembly-level concept. If a new piece of per-assembly data is
   needed, it belongs in a sidecar with its own schema and its own version pin,
   for the reasons the ``exchange0`` migration records above.
-* **Bumping a version.** The four registry ``version`` keys move together with
-  ``VERSION`` and the ``CHANGELOG.md`` heading, and the consistency test enforces
-  it. Sidecar schema versions move on their own, and a bump there means every
+* **Bumping a version.** ``VERSION`` moves together with the ``CHANGELOG.md``
+  heading. The four registry ``version`` keys move together, and only when the
+  content of a registry changes. The consistency tests check that ``VERSION``
+  matches the heading and that the four keys agree. Sidecar schema versions move on their own, and a bump there means every
   reader's exact-match pin must be updated in the same change.

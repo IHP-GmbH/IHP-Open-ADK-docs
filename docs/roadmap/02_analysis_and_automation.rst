@@ -23,7 +23,7 @@ dies a source leaves open and legalises them against the assembly rules, puts
 a bump on every die pad, routes the interposer with OpenROAD, and writes the
 metal routing as a draft on a KiCad board. ``packaging-flow``
 (:doc:`/tools/10_packaging_flow`) runs those steps in order and halts for a
-person to review and sign the board. What they write is a geometric draft, not
+person to review the interposer layout and sign it. What they write is a geometric draft, not
 a sign-off. The interactive path stays: you can still position the footprints
 and route the interposer in KiCad yourself, as
 :doc:`/flow/03_interposer_design` describes, and the ADK checks either result

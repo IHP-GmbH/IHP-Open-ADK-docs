@@ -37,7 +37,7 @@ Where a change belongs
       - One routing-technology descriptor for interposer-pnr
         (:doc:`/tools/11_interposer_pnr`). Do not modify the engine.
     * - Change how a built die becomes a ready die
-      - chiplet-flow (:doc:`/tools/12_chiplet_flow`).
+      - chiplet-die-flow (:doc:`/tools/12_chiplet_flow`).
 
 Good first contributions
 ------------------------
@@ -53,13 +53,6 @@ item in a repository that is not public opens for outside work once it is.
    value from the ADK's rule parameters and report a pair of dies closer than that as
    a finding of the plan, before any run starts.
 
-#. **A placement edit** (packaging-flow). ``packaging-flow edit`` writes
-   connections from a board or a sheet into ``system.chiplet``, and
-   ``packaging-flow place`` writes the positions the placer decides. A placement
-   you decide yourself still has no command, and the system description already
-   has a patch that moves dies and nothing else. Offer it as a third kind of
-   edit, ``edit --placement <file>``, under the same digest and lock checks as
-   the other two.
 #. **A wirelength estimate in the check report** (chiplet-system-spec). Add each
    net's half-perimeter wirelength (HPWL) to the system description's check
    report, so two placements can be compared before a full run.
@@ -68,7 +61,7 @@ item in a repository that is not public opens for outside work once it is.
 #. **The legalizer as a command** (interposer-pnr). The placer legalizes only
    inside ``place``, within its ``--max-move`` budget. Offer legalization as a
    command of its own that reads a placement and writes a legal one as JSON. It
-   never writes ``system.chiplet`` itself; the placement edit does that.
+   never writes ``system.chiplet`` itself; ``packaging-flow edit --move`` does that.
 #. **Placement tolerance in assembly LVS** (packaging-flow). assembly-lvs can
    accept a die moved within a bound, but the flow passes a bound of zero. Give
    each bump method a placement accuracy, one ``placement_accuracy_um`` value
@@ -125,8 +118,9 @@ contribution that adds a rule should add a fixture that triggers it and one that
 does not.
 
 Two invariants the suite enforces are worth knowing about before you change
-anything structural. The ``VERSION`` file and the ``version`` keys in every
-``config/*.json`` must agree with the latest released changelog entry. And a run
+anything structural. The ``VERSION`` file must agree with the latest released
+changelog entry, and the ``version`` keys of the four ``config/*.json``
+registries with each other. And a run
 with no interconnect adapter must produce output identical to the interposer
 only path, which is what makes the interconnect axis safe to add to an existing
 design.
