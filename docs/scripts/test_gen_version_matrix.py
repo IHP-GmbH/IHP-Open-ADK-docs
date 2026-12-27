@@ -5,16 +5,12 @@ the release tag of a repository that has none."""
 
 import contextlib
 import io
-import json
 import os
 import tempfile
 import unittest
-from unittest import mock
 
 from _common import git_or_fail, release_tag, release_tags
-from gen_version_matrix import current_versions, read_tool_versions, tag_cell, version_cell
-
-HEAD = "a" * 40
+from gen_version_matrix import tag_cell, version_cell
 
 
 @contextlib.contextmanager
@@ -51,7 +47,6 @@ class RepositoryTest(unittest.TestCase):
         git_or_fail(self.repo, "init", "-q")
         git_or_fail(self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
                     "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one")
-        self.head = git_or_fail(self.repo, "rev-parse", "HEAD")
 
     def tag(self, *names):
         for name in names:
@@ -72,108 +67,39 @@ class ReleaseTagsTest(RepositoryTest):
 
 
 class VersionCellTest(RepositoryTest):
-    def cell(self, name, version=""):
-        return version_cell(name, self.repo, version)
+    def cell(self, name):
+        return version_cell(name, self.repo)
 
     def state(self, file, text):
         with open(os.path.join(self.repo, file), "w", encoding="utf-8") as f:
             f.write(text)
 
-    def test_the_listed_version_goes_before_the_tag(self):
-        self.tag("v0.2.0", "v2027.01")
-        self.assertEqual(self.cell("gds2kicad", "0.2.0"), "0.2.0")
-
-    def test_without_a_listed_version_the_release_tag(self):
+    def test_a_repository_that_states_none(self):
         self.tag("v0.2.0", "v2027.01")
         self.assertEqual(self.cell("gds2kicad"), "v2027.01")
 
-    def test_the_list_and_the_repository_have_to_agree(self):
+    def test_a_version_file_goes_before_the_tag(self):
+        self.tag("v2027.01")
         self.state("VERSION", "0.4.0\n")
         self.assertEqual(self.cell("IHP-Open-ADK"), "0.4.0")
-        self.assertEqual(self.cell("IHP-Open-ADK", "0.4.0"), "0.4.0")
-        with refused():
-            self.cell("IHP-Open-ADK", "0.3.0")
 
     def test_a_version_in_pyproject(self):
         self.state("pyproject.toml", '[project]\nversion = "0.26.0"\n')
-        self.assertEqual(self.cell("OpenIntM4TM2"), "0.26.0 (pyproject.toml)")
-        self.assertEqual(self.cell("OpenIntM4TM2", "0.26.0"), "0.26.0")
-        self.assertEqual(self.cell("gds2kicad", "0.2.0"), "0.2.0")
+        self.assertEqual(self.cell("OpenIntM4TM2"), "0.26.0")
 
-
-class ReadToolVersionsTest(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.tools = folder.name
-        os.makedirs(os.path.join(self.tools, "ci"))
-
-    def read(self, record):
-        with open(os.path.join(self.tools, "ci", "tool-versions.json"), "w",
-                  encoding="utf-8") as f:
-            json.dump(record, f)
-        return read_tool_versions(self.tools)
-
-    def record(self, entry=None, schema="adk-tool-versions", version="1.0.0"):
-        return {"schema": schema, "version": version,
-                "tools": {"gds2kicad": entry or {"version": "0.2.0", "commit": HEAD}}}
-
-    def test_a_release_from_before_the_file(self):
-        self.assertEqual(read_tool_versions(self.tools), {})
-
-    def test_a_version_and_its_commit(self):
-        for version in ("1.0.0", "1.1.0"):
-            self.assertEqual(self.read(self.record(version=version)), {"gds2kicad": ("0.2.0", HEAD)})
-
-    def test_a_key_the_table_does_not_know(self):
-        entry = {"version": "1.45.0", "commit": HEAD, "description": "1.4.0"}
-        self.assertEqual(self.read(self.record(entry)), {"gds2kicad": ("1.45.0", HEAD)})
-
-    def test_what_is_refused(self):
-        for bad in (self.record(schema="another"), self.record(version="2.0.0"), [],
-                    dict(self.record(), tools={}), dict(self.record(), tools={"gds2kicad": "0.2.0"}),
-                    self.record({"version": "0.2.0", "commit": HEAD[:7]}),
-                    self.record({"version": "v0.2.0", "commit": HEAD}),
-                    self.record({"version": "0.2", "commit": HEAD})):
-            with self.subTest(bad), refused():
-                self.read(bad)
-
-
-class CurrentVersionsTest(unittest.TestCase):
-    """A version ADK-Tools lists for another commit than the pinned one."""
-
-    OTHER = "b" * 40
-    LISTED = {"gds2kicad": ("0.2.0", HEAD), "chiplet-system-spec": ("1.45.0", HEAD)}
-    BEHIND = {"gds2kicad": HEAD, "chiplet-system-spec": OTHER}
-    LAG = {"chiplet-system-spec": {"listed": HEAD, "pinned": OTHER}}
-
-    def versions(self, heads, kept=None, accept=""):
-        with mock.patch.dict(os.environ, {"STAGE_ACCEPT_LAG": accept}), \
-                contextlib.redirect_stdout(io.StringIO()):
-            return current_versions(self.LISTED, heads, kept or {})
-
-    def test_at_the_pinned_commits(self):
-        self.assertEqual(self.versions({name: HEAD for name in self.LISTED}, self.LAG),
-                         ({"gds2kicad": "0.2.0", "chiplet-system-spec": "1.45.0"}, {}))
-
-    def test_another_commit_is_refused(self):
+    def test_a_version_that_counts_from_the_citation_file_on(self):
+        self.tag("v2026.12.1")
+        self.state("pyproject.toml", '[project]\nversion = "0.2.0"\n')
+        self.state("CMakeLists.txt", "cmake_minimum_required(VERSION 3.16)\n"
+                                     "project(chiplet-studio VERSION 0.3.0 LANGUAGES CXX)\n")
+        self.assertEqual(self.cell("gds2kicad"), "v2026.12.1")
+        self.assertEqual(self.cell("chiplet-studio"), "v2026.12.1")
+        self.state("CITATION.cff", "")
+        self.assertEqual(self.cell("gds2kicad"), "0.2.0")
+        self.assertEqual(self.cell("chiplet-studio"), "0.3.0")
+        self.state("CMakeLists.txt", "project(chiplet-studio LANGUAGES CXX)\n")
         with refused():
-            self.versions(self.BEHIND)
-        with refused():
-            self.versions(self.BEHIND, accept="gds2kicad")
-
-    def test_another_commit_accepted_by_its_path(self):
-        self.assertEqual(self.versions(self.BEHIND, accept="chiplet-spec"),
-                         ({"gds2kicad": "0.2.0"}, self.LAG))
-
-    def test_the_record_accepts_its_own_pair_only(self):
-        self.assertEqual(self.versions(self.BEHIND, self.LAG), ({"gds2kicad": "0.2.0"}, self.LAG))
-        with refused():
-            self.versions(dict(self.BEHIND, **{"chiplet-system-spec": "c" * 40}), self.LAG)
-
-    def test_a_repository_the_file_leaves_out(self):
-        with refused():
-            self.versions({"chiplet-studio": HEAD})
+            self.cell("chiplet-studio")
 
 
 if __name__ == "__main__":

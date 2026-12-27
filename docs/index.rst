@@ -11,6 +11,8 @@ IHP Open Assembly Design Kit (ADK)
     quickstart
     routes
     from_scratch
+    edit_connections
+    floorplan
     examples
     intro
     install
@@ -107,6 +109,8 @@ roadmap and the references.
       - :doc:`routes`
     * - Design a system, run it, and review and sign its checkpoints
       - :doc:`from_scratch`
+    * - Change a system's connections in KiCad, Xschem or Qucs-S
+      - :doc:`edit_connections`
     * - Understand the problem and the approach
       - :doc:`intro/01_what_is_the_adk` and :doc:`intro/02_the_gap`
     * - Get a working toolchain
@@ -130,15 +134,18 @@ roadmap and the references.
     * - Add a technology: an interposer process or a way to connect dies to it
       - :doc:`technology`
 
-The ecosystem in one line
-=========================
+The ecosystem in brief
+======================
 
-Die GDS becomes KiCad symbols and footprints, the interposer is authored in a
-sub-micrometre-capable KiCad fork, the board is exported as a ``.chiplet``
-assembly plus a HyperLynx netlist, the netlist becomes the assembly GDS, the
-assembly is checked by the ADK rule decks, and the result is inspected in 3D.
-In a packaging-flow run, assembly LVS also checks the placed assembly's
-connectivity against its declared nets.
+There are two ways to an assembly. A packaging-flow run starts from one
+``system.chiplet``: it takes ready dies or builds them, places and routes them on
+the interposer (a proof of concept), writes the layout, runs the ADK rule decks
+and assembly LVS, and stops at each checkpoint for a person's signature. The
+other way is a board that you draw: die GDS becomes KiCad symbols and footprints,
+you draw the interposer in a KiCad fork made for sub-micrometre work, the board is
+exported as a ``.chiplet`` assembly plus a HyperLynx netlist, the netlist becomes
+the assembly GDS, and the ADK rule decks check it. The result of both can be
+looked at in 3D.
 :doc:`intro/03_ecosystem` names every repository and what it owns.
 
 Scope of this documentation
@@ -156,7 +163,8 @@ License
 =======
 
 The ADK, the interposer PDK, the interconnect PDK and the chiplet format
-specification are Apache-2.0. The KiCad fork, the KiCad plugin, gds2kicad and
+specification are Apache-2.0, except three folders of Python code in the
+interposer PDK, which are GPL-3.0 or MIT. The KiCad fork, the KiCad plugin, gds2kicad and
 Chiplet Studio are GPL-3.0-or-later, and so are the flow engines ADK-Tools
 stages, with file-level exceptions. ADK-Tools is GPL-3.0-or-later, except its
 record schemas and most of its CI and Nix helpers, which are Apache-2.0.

@@ -15,3 +15,4 @@ Formats and contracts
     Pin lists <formats/07_pin_lists>
     3Dblox interoperability <formats/08_3dblox_interop>
     Black-box pad map and partner die package <formats/09_partner_die_package>
+    Sheets and connections files <formats/10_sheet_connections>

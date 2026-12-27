@@ -3,10 +3,12 @@
 """Shared helpers for the documentation generators.
 
 The generators in this directory read the pinned submodules under ``src/``
-and write into ``docs/``, with one exception: gen_example_blocks.py reads an
+and write into ``docs/``, with two exceptions. gen_example_blocks.py reads an
 adk-examples checkout outside this tree, at the commit
 ``docs/_blocks/ADK_EXAMPLES_COMMIT`` pins, and without one verifies its
-committed files against their recorded digests. What the generators write is
+committed files against their recorded digests. The scripts that describe the
+staged engines read a checkout of each engine at its staged commit, and without
+one use the committed records. What the generators write is
 not typed by hand anywhere, so a change in the sources shows up as a diff in
 the generated files, which is what the CI drift gate checks.
 """

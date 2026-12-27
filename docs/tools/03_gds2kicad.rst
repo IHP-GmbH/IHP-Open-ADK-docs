@@ -582,6 +582,10 @@ verbatim".
 Handouts for drawing a sheet by hand
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+For a flow run, take the handout that ``packaging-flow sheet`` writes from the
+``.chiplet`` (:doc:`/edit_connections`). It has the dies placed and the rails
+wired. packaging-flow also reads the blank handout described here.
+
 ``--handout DIR`` writes, instead of a sheet, what is needed to draw the
 system from scratch:
 

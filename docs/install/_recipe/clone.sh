@@ -1,3 +1,5 @@
+# Copyright 2026 IHP Open ADK Authors
+# SPDX-License-Identifier: Apache-2.0
 # the clone lives at ADK_TOOLS_ROOT, outside ADK_WORK; the
 # die-views/ folder of the adk-examples checkout at ADK_EXAMPLES_ROOT has to
 # match die-views.sha256

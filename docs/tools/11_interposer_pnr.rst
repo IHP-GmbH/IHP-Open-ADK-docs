@@ -27,8 +27,8 @@ Apache-2.0.
    maturity. What interposer-pnr writes is a geometric draft: it is not checked
    against a foundry DRC deck, not LVS-checked, and not ready for fabrication.
    Its own checks are pre-filters that catch a class of mistakes early. The
-   assembly DRC deck, :doc:`/tools/09_assembly_lvs` and a person's review in
-   KiCad remain the authority. Read `What it does not verify`_ before relying
+   assembly DRC deck, :doc:`/tools/09_assembly_lvs` and a person's review of
+   the layout remain the authority. Read `What it does not verify`_ before relying
    on a result.
 
 This page covers ``place-check``, ``place``, ``bumps``, ``route``,
@@ -60,9 +60,12 @@ The steps
   ``rdl_route``; with two or more it uses global and detailed routing. It
   refuses (exit 3) a die whose interconnect method does not land on the
   attachment surface the technology declares. A partial route is reported,
-  not raised; ``--require-complete`` stops on any unrouted link. After the
-  route, the engine's own spacing check measures the gap between every pair of
-  nets on each layer, on both backends. A gap below the layer's spacing rule
+  not raised; ``--require-complete`` stops on any unrouted link. On two or more
+  layers, when OpenROAD's own ``check_drc`` names a place, the detailed router
+  goes over its route once more. After the route, the engine's own spacing check
+  measures the gap between every pair of nets on each layer, on both backends,
+  and the gaps within a net where ``check_drc`` named one. A gap below the
+  layer's spacing rule
   fails the route (exit 3): the message names how many gaps it found, says the
   interposer DRC would fail the layout, and points at
   ``<work-dir>/<design>.spacing_check.json``, which lists every one. Moving a
@@ -147,7 +150,7 @@ manifest names: its default variant, or the one after ``#``
 manifest states. ``--tech`` also still takes a descriptor path or the name of a
 shipped one. The descriptor is the
 one place the engine couples to a process, and the engine's ``PDK_CONTRACT``
-document says how to write one for a new interposer. The engine ships three:
+document says how to write one for a new interposer. The engine ships four:
 
 .. list-table::
     :header-rows: 1
@@ -160,6 +163,9 @@ document says how to write one for a new interposer. The engine ships three:
     * - ``ihp_sg13g2_intm4tm2_rdl2``
       - The same interposer, routed on TopMetal1 and TopMetal2. The examples
         use it.
+    * - ``ihp_sg13g2_intm4tm2_rdl2_sbump``
+      - The same interposer on TopMetal1 and TopMetal2, for dies attached by
+        solder bumps.
     * - ``lambdapdk_interposer_5ml_0800``
       - A synthetic interposer with no fab behind it. It exists to show that
         the descriptor schema is not shaped around one PDK.
@@ -232,7 +238,11 @@ the image's verify stage, which ADK-Tools sets:
 - The multi-layer backend reports OpenROAD's detailed-route DRC, which is
   geometric and is not fabrication DRC. On a net widened by a requirement,
   ``detailed_route`` can report 0 violations while leaving two nets closer
-  than the technology allows, with or without a widened net. The engine's own
+  than the technology allows, with or without a widened net. A place that only
+  ``check_drc`` names after the second pass is kept with a note. Metal that
+  becomes wide where two wires join, and so needs more space, is judged only by
+  the interposer DRC: run it on the finished layout. A complete packaging-flow
+  run does this for you. The engine's own
   spacing check fails such a route (exit 3), as it does every gap below the
   rule (see ``route`` above). The refusal also quotes drt's own ``check_drc``,
   run in the same OpenROAD session right after the route, and when a widened

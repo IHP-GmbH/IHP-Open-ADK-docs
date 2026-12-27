@@ -7,9 +7,7 @@ The ecosystem versions on several unrelated axes: the ADK carries a semantic
 VERSION, ADK-Tools tags calendar releases, the chiplet format carries its own
 format_version, and each manifest schema is pinned independently. Nothing in
 the source repositories relates them, so this table is the only place the
-relationship is written down, and it is derived rather than typed. The version
-of each tool comes from ADK-Tools' ``ci/tool-versions.json`` where the pinned
-ADK-Tools has that file.
+relationship is written down, and it is derived rather than typed.
 
 The flow engines ADK-Tools stages are not submodules here: their commits come
 from the pinned ADK-Tools ``staging.pin``, and each version from the
@@ -36,9 +34,7 @@ for the exact pair the record marks ``"lag": true``, an entry a run with
 a squash of the line that holds the staged commit, ``STAGE_ACCEPT_LAG=<path>=<sha>``
 names a commit of that line with the pin's tree to check the ancestry against;
 the record keeps only the pair. It drops out of the record when the pins meet
-again. ``STAGE_ACCEPT_LAG=<path>`` accepts in the same way that
-``ci/tool-versions.json`` gives a tool's version to another commit than the one
-pinned here; that pair stands under ``tool-version-lags``.
+again.
 """
 
 import glob
@@ -76,7 +72,7 @@ from _common import (
 REPOSITORIES = [
     ("IHP-Open-ADK", "Assembly Design Kit", "Apache-2.0"),
     ("chiplet-system-spec", "Interchange format specification", "Apache-2.0"),
-    ("OpenIntM4TM2", "Interposer PDK", "Apache-2.0"),
+    ("OpenIntM4TM2", "Interposer PDK", "Apache-2.0, parts GPL-3.0 and MIT"),
     ("IHP-Interconnect-IntM4TM2", "Interconnect PDK", "Apache-2.0"),
     ("KiCad-ADK-MOD", "KiCad fork", "GPL-3.0-or-later"),
     ("Chiplets-KiCad-Plugin", "KiCad chiplet export plugin", "GPL-3.0-or-later"),
@@ -85,7 +81,6 @@ REPOSITORIES = [
     ("ADK-Tools", "Toolchain image", "GPL-3.0-or-later"),
 ]
 
-TOOL_VERSION = re.compile(r"\d+\.\d+\.\d+")
 SHA = r"[0-9a-f]{40}"
 
 # KiCad-ADK-MOD is deliberately not a submodule of this repository: it is a
@@ -100,6 +95,16 @@ SUBMODULE_DIRS = {"chiplet-system-spec": os.path.basename(SPEC)}
 # pyproject.toml and keep no VERSION file. Elsewhere that field is a scaffold
 # value nobody moves, so it is read only where the repository bumps it.
 PYPROJECT_VERSIONED = {"OpenIntM4TM2"}
+
+# Repositories that state their version in a build file from the release that
+# added a CITATION.cff beside it. Before that release the field held a scaffold
+# value, and the release tag names the version.
+STATED_WITH_CITATION = {
+    "Chiplets-KiCad-Plugin": "pyproject.toml",
+    "gds2kicad": "pyproject.toml",
+    "chiplet-studio": "CMakeLists.txt",
+}
+CMAKE_VERSION = re.compile(r"^project\([^)]*?\bVERSION\s+([0-9][0-9.]*)", re.MULTILINE)
 
 # The specification repository versions by reader release; its tags are not a
 # reliable source (a clone may lack them), so the reader's own number is used.
@@ -152,8 +157,6 @@ def constant(path, name):
 
 STAGING_PIN = os.path.join(TOOLS, "staging.pin")
 STAGED_RECORD = os.path.join(DOCS_DIR, "tools", "tables", "staged_engines.json")
-# The key of that record for the pins ADK-Tools' list of tool versions is behind.
-VERSION_LAGS = "tool-version-lags"
 # staging.pin keeps every assignment a plain literal on one line, because
 # ADK-Tools' own checks match some of them as whole lines.
 STAGE_ASSIGNMENT = re.compile(r"^STAGE_([A-Z0-9_]+?)_(PATH|REF|EXTRA_REFS)=(.*)$")
@@ -421,142 +424,61 @@ def tag_cell(tags):
     return "{}, unchanged since {}".format(ordered[-1], ordered[0])
 
 
-def read_tool_versions(tools):
-    """The version and the commit of each tool, by repository name, from the
-    ci/tool-versions.json of the ADK-Tools checkout at ``tools``.
-
-    Empty for an ADK-Tools release from before that file.
-    """
-    path = os.path.join(tools, "ci", "tool-versions.json")
-    if not os.path.isfile(path):
-        return {}
-    record = read_json(path)
-    if not isinstance(record, dict) or record.get("schema") != "adk-tool-versions" or \
-            str(record.get("version", "")).split(".")[0] != "1":
-        fail("{} is not an adk-tool-versions file of version 1".format(path))
-    entries = record.get("tools")
-    if not isinstance(entries, dict) or not entries:
-        fail("{} names no tool".format(path))
-    listed = {}
-    for name, entry in entries.items():
-        entry = entry if isinstance(entry, dict) else {}
-        version, commit = str(entry.get("version", "")), str(entry.get("commit", ""))
-        if not TOOL_VERSION.fullmatch(version) or not re.fullmatch(SHA, commit):
-            fail("{} gives {} the version {!r} at {!r}, not X.Y.Z at a full commit".format(
-                path, name, version, commit))
-        listed[name] = (version, commit)
-    return listed
-
-
-def current_versions(listed, heads, kept):
-    """The versions ``listed`` gives the pinned commits, and the accepted lags.
-
-    ``heads`` holds the pinned commit of each repository by name. A version
-    listed for another commit would leave the table without it, so it stops the
-    run, except for a pair ``kept`` records or a path STAGE_ACCEPT_LAG names:
-    then the table does without that version, and the pair is returned for the
-    record.
-    """
-    versions, lags, refused = {}, {}, []
-    for name, head in heads.items():
-        if name not in listed:
-            fail("ADK-Tools' ci/tool-versions.json gives {} no version".format(name))
-        version, commit = listed[name]
-        if commit == head:
-            versions[name] = version
-            continue
-        pair = {"listed": commit, "pinned": head}
-        path = SUBMODULE_DIRS.get(name, name)
-        if kept.get(name) == pair:
-            source = "the record"
-        elif path in accepted_lags():
-            source = "STAGE_ACCEPT_LAG"
-        else:
-            refused.append("src/{} at {}, not {}".format(path, head[:12], commit[:12]))
-            continue
-        lags[name] = pair
-        print("ADK-Tools gives {} version {} at {}, and it is pinned here at {}: the table "
-              "does without that version, accepted from {}".format(
-                  name, version, commit[:12], head[:12], source))
-    if refused:
-        fail("ADK-Tools' ci/tool-versions.json gives versions to other commits than the pinned "
-             "ones: {}. Move src/ADK-Tools with them, or name each path in "
-             "STAGE_ACCEPT_LAG".format("; ".join(refused)))
-    return versions, lags
-
-
 def declared_version(name, path):
-    """The version a repository states itself, and the file that states it: the
-    specification's reader, the VERSION file, or for a PYPROJECT_VERSIONED
-    repository ``[project].version``. Two empty strings when none does."""
+    """The version a repository states itself: in the specification's reader, in
+    the VERSION file, or in the build file of a PYPROJECT_VERSIONED or
+    STATED_WITH_CITATION repository. Empty when none does."""
     if name == "chiplet-system-spec":
-        return constant(SPEC_READER, "__version__"), "reader"
+        return "reader " + constant(SPEC_READER, "__version__")
     version_file = os.path.join(path, "VERSION")
     if os.path.isfile(version_file):
-        return read_text(version_file).strip(), "VERSION"
-    if name in PYPROJECT_VERSIONED:
-        pyproject = os.path.join(path, "pyproject.toml")
-        with open(pyproject, "rb") as f:
+        return read_text(version_file).strip()
+    source = "pyproject.toml" if name in PYPROJECT_VERSIONED else ""
+    if name in STATED_WITH_CITATION and os.path.isfile(os.path.join(path, "CITATION.cff")):
+        source = STATED_WITH_CITATION[name]
+    if not source:
+        return ""
+    stated_in = os.path.join(path, source)
+    if source == "CMakeLists.txt":
+        match = CMAKE_VERSION.search(read_text(stated_in))
+        value = match.group(1) if match else None
+    else:
+        with open(stated_in, "rb") as f:
             value = tomllib.load(f).get("project", {}).get("version")
-        if not isinstance(value, str) or not value:
-            fail("{} has no [project].version".format(pyproject))
-        return value, "pyproject.toml"
-    return "", ""
+    if not isinstance(value, str) or not value:
+        fail("{} states no project version".format(stated_in))
+    return value
 
 
-def version_cell(name, path, version):
-    """The Version cell of one pinned repository, ``version`` being the one
-    ADK-Tools lists for its commit, or "".
+def version_cell(name, path):
+    """The Version cell of one pinned repository: the version it states itself.
 
-    A version in ADK-Tools' list and one the repository states itself have to
-    be the same. A repository with neither versions by release tag when it is
-    pinned exactly at one, and has no version otherwise: a pin past a release is
-    not that release.
+    A repository that states none versions by release tag when it is pinned
+    exactly at one, and has no version otherwise: a pin past a release is not
+    that release.
     """
-    declared, source = declared_version(name, path)
-    if version and declared and version != declared:
-        fail("ADK-Tools gives {} version {}, and its {} says {}".format(
-            name, version, source, declared))
-    if source == "reader":
-        return "reader " + declared
-    if not version and source == "pyproject.toml":
-        return "{} (pyproject.toml)".format(declared)
-    return version or declared or tag_cell(release_tags(path))
+    return declared_version(name, path) or tag_cell(release_tags(path))
 
 
 def main():
-    require_submodule(ADK, "src/IHP-Open-ADK")
-
-    require_submodule(TOOLS, "src/ADK-Tools")
     paths = {}
     for name, _, _ in REPOSITORIES:
         if name not in NOT_SUBMODULED:
             directory = SUBMODULE_DIRS.get(name, name)
             paths[name] = os.path.join(SRC_DIR, directory)
             require_submodule(paths[name], "src/" + directory)
-    listed = read_tool_versions(TOOLS)
-    versions, lags = {}, {}
-    if listed:
-        record = read_json(STAGED_RECORD) if os.path.isfile(STAGED_RECORD) else {}
-        # The toolchain image has the name of its release and no other version.
-        heads = {name: git_or_fail(path, "rev-parse", "HEAD")
-                 for name, path in paths.items() if name != "ADK-Tools"}
-        versions, lags = current_versions(listed, heads, record.get(VERSION_LAGS, {}))
     rows = []
     for name, role, license_id in REPOSITORIES:
         if name in NOT_SUBMODULED:
             rows.append([name, role, license_id, "not pinned here", ""])
             continue
         path = paths[name]
-        rows.append([name, role, license_id, version_cell(name, path, versions.get(name, "")),
+        rows.append([name, role, license_id, version_cell(name, path),
                      git(path, "rev-parse", "--short", "HEAD")])
     write_csv(os.path.join(DOCS_DIR, "tools", "tables", "versions.csv"), rows)
 
     engines, aliases = staged_engines()
-    staged = dict(engines, **aliases)
-    if lags:
-        staged[VERSION_LAGS] = lags
-    write_text(STAGED_RECORD, json.dumps(staged, indent=2, sort_keys=True) + "\n")
+    write_text(STAGED_RECORD, json.dumps(dict(engines, **aliases), indent=2, sort_keys=True) + "\n")
     write_csv(
         os.path.join(DOCS_DIR, "tools", "tables", "staged_engines.csv"),
         [[path, e["distribution"], e["version"], e["ref"][:7]] for path, e in engines.items()],

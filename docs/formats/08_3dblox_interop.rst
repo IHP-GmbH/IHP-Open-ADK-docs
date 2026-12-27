@@ -168,8 +168,8 @@ survive the export only in reduced form:
 6. **Black-box pad vocabulary** for closed-PDK dies, that is pad layers usable
    without the die's own layer-properties file.
 7. **Assembly-level wire-bond ``io_pads``** and **typed physical interfaces**
-   (``micro_bump``, ``copper_pillar``, ``tsv``, ``wire_bond``, with pitch,
-   diameter and height).
+   (``micro_bump``, ``copper_pillar``, ``tsv``, ``wire_bond`` and
+   ``solder_bump``, with pitch, diameter and height).
 8. **``die_array``** components. The mapping specifies unrolling into individual
    instances, but no ADK tool implements it, and ``chiplet2dbx`` rejects the
    component type.

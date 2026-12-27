@@ -25,6 +25,7 @@ prerequisites in full.
 
 .. literalinclude:: /install/_recipe/build.sh
     :language: bash
+    :start-after: SPDX-License-Identifier
 
 |release-tag| is the release tag. The submodules are part of the version
 lockfile, so a clone without them cannot build. ``build.sh`` compiles KiCad

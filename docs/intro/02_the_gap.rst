@@ -133,6 +133,18 @@ connectivity axis, closes the rest of the chain.
     * - Board routing to fabricable geometry
       - A HyperLynx to GDS converter using real process via structures.
         :doc:`/flow/05_hyp_to_gds`
+    * - Dies ready for an assembly
+      - A die flow that builds a die with LibreLane and hands it over with a
+        contract. :doc:`/tools/12_chiplet_flow`
+    * - Placement and routing on the interposer
+      - A placer and router, a proof of concept.
+        :doc:`/tools/11_interposer_pnr`
+    * - One run from the system file to a reviewed assembly
+      - An orchestrator that runs the tools in order, keeps a record of each
+        step and stops for a person's signature. :doc:`/tools/10_packaging_flow`
+    * - Simulating the dies together
+      - A co-simulation of the dies as the system file connects them.
+        :doc:`/tools/13_chiplet_cosim`
     * - Assembly-level verification, geometric axis
       - The ADK rule decks and adapter model. :doc:`/adk/01_architecture`
     * - Assembly-level verification, connectivity axis

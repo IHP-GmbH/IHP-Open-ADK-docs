@@ -46,10 +46,18 @@ Producers and consumers
      - ``hyp_to_gds.py`` (|plugin-repo|)
      - One entry per drawn pillar, after collision auto-resolve, rebased into
        the canonical frame and sorted by ``(device_ref, pin_name)``.
+   * - Producer
+     - ``bridges/assembly_lvs/resolved_v2_entry.py`` (IHP-Open-ADK)
+     - Version ``1.1.0``, with the ``methods`` block. See
+       :doc:`/adk/11_resolved_v2_entry`.
    * - Consumer
      - ``checks/pads_vs_pillars.py``
      - Validates schema, version, units and entry structure, then checks
        pad-to-pillar alignment.
+   * - Consumer
+     - ``bridges/assembly_lvs/derive_attachment_sidecar.py``
+     - Needs version ``1.1.0`` with the ``methods`` block and refuses a file
+       without it.
 
 Schema
 ------
@@ -263,8 +271,8 @@ a boolean ``moved_by_auto_resolve`` when present, and a finite non-negative
    ``NaN``. Rejecting it at read time keeps a corrupted manifest from turning
    the check green.
 
-When the schema changes, bump the version in the producer and the reader in the
-same change set:
+When the schema changes, bump the version in the producers and the readers in
+the same change set:
 
 .. list-table::
    :header-rows: 1
@@ -277,6 +285,9 @@ same change set:
    * - Chiplets-KiCad-Plugin
      - ``hyp_to_gds.py``
      - ``PILLAR_MANIFEST_VERSION``
+   * - IHP-Open-ADK
+     - ``bridges/assembly_lvs/resolved_v2_entry.py``
+     - the ``adk-pillar-manifest`` document it writes
    * - IHP-Open-ADK
      - ``checks/pads_vs_pillars.py``
      - ``SUPPORTED_PILLAR_MANIFEST_VERSIONS``

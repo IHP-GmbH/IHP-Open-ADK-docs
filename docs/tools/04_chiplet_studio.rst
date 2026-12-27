@@ -478,7 +478,8 @@ The surface, as shipped:
     * - module
       - ``get_current_assembly()``, ``load_assembly(path)``,
         ``create_assembly()``, ``save_assembly(assembly, path)``,
-        ``__version__``
+        ``write_single_gds_import(spec, path)`` with its
+        ``SingleGdsImportSpec``, ``__version__``
     * - ``Assembly``
       - ``name``, ``description``, ``author`` (read/write); ``units``,
         ``component_count`` (read-only); ``component(id)``, ``components()``,
@@ -487,7 +488,8 @@ The surface, as shipped:
         ``technology(id)``, ``technologies()``, ``is_valid()``
     * - ``Component``
       - ``id``, ``type``, ``type_name``, ``technology``, ``layout_path``,
-        ``top_cell``, ``position``, ``rotation``, ``dimensions``, ``is_array`` (read-only);
+        ``top_cell``, ``position``, ``rotation``, ``dimensions``, ``anchor``,
+        ``is_array`` (read-only);
         ``name`` (read/write); ``set_position(x, y, z)``,
         ``move(dx, dy, dz)``, ``set_technology(id)``, ``metadata(key)``,
         ``set_metadata(key, value)``
@@ -586,6 +588,15 @@ walk up the parent directories for a sibling checkout, then a loud failure.
     * - ``PDK_ROOT``
       - ``IHP-Open-PDK``
       - ``ihp-sg13g2/libs.tech/klayout``
+    * - ``GF180MCU_PDK_ROOT``
+      - ``gf180mcu``, ``wafer-space-gf180mcu``
+      - ``gf180mcuD/libs.tech/klayout``
+    * - ``CHIPLET_STUDIO_ROOT``
+      - ``chiplet-studio``
+      - ``configs/stackups``
+    * - ``CHIPLET_FLOW_TECH``
+      - none, from the environment only
+      - the folder itself
 
 The marker subpath is what makes "set and valid" checkable: a variable pointing
 at a directory that does not contain its marker is treated as unset and the walk

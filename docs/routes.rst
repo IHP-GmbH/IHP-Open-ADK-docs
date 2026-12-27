@@ -13,7 +13,7 @@ The packaging-flow run
 You describe the system: which dies, how their pins connect, the rails, the
 pins that leave the carrier, and the carrier technology. The run places the
 dies, routes the interposer, builds the layout and checks it, and halts at
-four checkpoints where you review and sign. A change is a new run.
+up to four checkpoints where you review and sign. A change is a new run.
 
 You describe the system in one of two ways:
 
@@ -23,6 +23,10 @@ You describe the system in one of two ways:
   --sheet`` reads the sheet into the system file. The third typical
   application, ``typical_03_from_schematic`` (:doc:`examples`), starts this
   way.
+
+To change the connections of a system file you already have, on a KiCad, Xschem
+or Qucs-S sheet, see :doc:`edit_connections`. To move its dies with the mouse, see
+:doc:`floorplan`.
 
 From the system file on, both ways run the same. You drive the run from a
 shell, or from VS Code (:ref:`tools/10_packaging_flow:From an editor`).

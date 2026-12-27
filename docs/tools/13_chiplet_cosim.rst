@@ -85,7 +85,8 @@ connection between the dies. ``chiplet-cosim run`` finds most of them before
 any test runs (:ref:`release_known_issues`).
 
 ``chiplet-cosim --help`` lists the other commands, among them drawing the dies
-as an Xschem sheet and reading an edited sheet back.
+as an Xschem sheet and reading an edited sheet back. To edit a system's
+connections in Xschem or Qucs-S, see :doc:`/edit_connections`.
 
 Simulators and models
 ---------------------

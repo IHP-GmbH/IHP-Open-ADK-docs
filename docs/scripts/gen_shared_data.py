@@ -71,6 +71,8 @@ PUBLIC = {
 }
 #: staged engines, by their key in staged_engines.json (also their checkout's name)
 ENGINES = ("interposer-pnr", "packaging-flow", "assembly-lvs", "chiplet-cosim", "chiplet-flow")
+#: The public name of an engine whose checkout has another name.
+ENGINE_NAMES = {"chiplet-flow": "chiplet-die-flow"}
 STAGED_RECORD = os.path.join(DOCS_DIR, "tools", "tables", "staged_engines.json")
 OUT = os.path.join(DOCS_DIR, "formats", "tables")
 REGISTRY = "ci/contract-registry.json"
@@ -214,20 +216,23 @@ DESIGN = [
          needle="pins.json", page="formats/07_pin_lists"),
     dict(name="Boundary manifest", file="<gds-stem>.boundaries.json",
          schema=("spec", "schemas/boundary_manifest.schema.json"),
-         writers=[("plugin", "plugins/chiplet_export/hyp_to_gds.py"), ("gds2kicad", "blackbox_chiplet.py")],
+         writers=[("plugin", "plugins/chiplet_export/hyp_to_gds.py"), ("gds2kicad", "blackbox_chiplet.py"),
+                  ("adk", "bridges/assembly_lvs/resolved_v2_entry.py")],
          readers=[("adk", "klayout/drc/run_drc.py"), ("tools", "bin/adk-verify-demo-reproducible"),
                   ("plugin", "plugins/chiplet_export/pipeline/orchestrator.py"),
                   ("packaging-flow", "src/packaging_flow/stages.py")],
          needle=".boundaries.json", page="formats/04_boundary_manifest"),
     dict(name="Pillar manifest", file="<gds-stem>.pillars.json",
          schema=("adk", "config/schema/pillar_manifest.schema.json"),
-         writers=[("plugin", "plugins/chiplet_export/hyp_to_gds.py")],
+         writers=[("plugin", "plugins/chiplet_export/hyp_to_gds.py"),
+                  ("adk", "bridges/assembly_lvs/resolved_v2_entry.py")],
          readers=[("adk", "checks/pads_vs_pillars.py", "pillars.json"), ("tools", "bin/adk-verify-carrier-drc"),
                   ("packaging-flow", "src/packaging_flow/stages.py", "pillars.json")],
          needle=".pillars.json", page="formats/05_pillar_manifest"),
     dict(name="Interconnect methods in use", file="<gds-stem>.ixn_methods.json",
          schema=("adk", "config/schema/ixn_methods.schema.json"),
-         writers=[("plugin", "plugins/chiplet_export/pipeline/orchestrator.py")],
+         writers=[("plugin", "plugins/chiplet_export/pipeline/orchestrator.py"),
+                  ("adk", "bridges/assembly_lvs/resolved_v2_entry.py")],
          readers=[("adk", "klayout/drc/run_drc.py"), ("tools", "bin/adk-verify-demo-reproducible"),
                   ("packaging-flow", "src/packaging_flow/stages.py")],
          needle="ixn_methods", page="formats/06_ixn_methods"),
@@ -255,11 +260,13 @@ DESIGN = [
                   ("packaging-flow", "src/packaging_flow/runner.py", "_write_die_layouts")],
          readers=[("plugin", "plugins/chiplet_export/pipeline/orchestrator.py", "die_layouts_json")],
          page="tools/02_chiplet_export_plugin", page_needle="die_layouts_json"),
-    dict(name="Connectivity form of a generated sheet", file_text="the path given to ``kicad_sch_to_connectivity.py``",
+    dict(name="Connectivity form of a generated sheet", file_text="the path given to ``kicad_sch_to_connectivity.py``, "
+                   "or ``connectivity.json`` of ``chiplet-cosim sheet-import``",
          schema_text="none; format ``chiplet_system.connectivity``",
-         writers=[("gds2kicad", "kicad_sch_to_connectivity.py")],
+         writers=[("gds2kicad", "kicad_sch_to_connectivity.py"),
+                  ("chiplet-cosim", "src/chiplet_cosim/xschem_read.py")],
          readers=[("packaging-flow", "src/packaging_flow/sheet_form.py")],
-         needle="chiplet_system.connectivity", page="tools/03_gds2kicad"),
+         needle="chiplet_system.connectivity", page="formats/10_sheet_connections"),
     dict(name="Interposer export report", file_text="the path given to ``interposer-pnr export --report``",
          schema_text="none; format ``interposer_pnr.export``",
          writers=[("interposer-pnr", "src/interposer_pnr/cli.py", "--report")],
@@ -302,8 +309,8 @@ RELEASE = [
 # runs the check; "more" adds a second check, as (how, (key, file, needle));
 # "after" is a closing clause that names no check.
 COPIES = [
-    dict(owner="interposer", path="libs.tech/adk/routing/ihp_sg13g2_intm4tm2{,_rdl2}.routing_tech.json",
-         copy=("interposer-pnr", "src/interposer_pnr/descriptors/ihp_sg13g2_intm4tm2{,_rdl2}.routing_tech.json"),
+    dict(owner="interposer", path="libs.tech/adk/routing/ihp_sg13g2_intm4tm2{,_rdl2,_rdl2_sbump}.routing_tech.json",
+         copy=("interposer-pnr", "src/interposer_pnr/descriptors/ihp_sg13g2_intm4tm2{,_rdl2,_rdl2_sbump}.routing_tech.json"),
          check=("interposer-pnr", "tests/test_descriptor_package_copies.py", "SHIPPED_PREFIX"),
          how="byte for byte, against the sha256 ``technology.json`` states"),
     dict(owner="interposer", path="libs.tech/chiplet_studio/intm4tm2.stackup.yaml",
@@ -426,7 +433,7 @@ class Trees:
                  "none".format(siblings, ", ".join(sorted(self.unchecked))))
 
     def name(self, key):
-        return PUBLIC[key][1] if key in PUBLIC else key
+        return PUBLIC[key][1] if key in PUBLIC else ENGINE_NAMES.get(key, key)
 
     def has(self, key, path):
         return run_git(self.paths[key], "cat-file", "-e", "{}:{}".format(self.commits[key], path))[0] == 0

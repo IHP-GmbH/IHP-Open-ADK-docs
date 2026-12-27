@@ -67,6 +67,10 @@ Producers and consumers
      - ``blackbox_chiplet.py`` (|gds2kicad-repo|)
      - One entry: the mechanical outline of a standalone die, in die-local DBU
        with an identity transform.
+   * - Producer
+     - ``bridges/assembly_lvs/resolved_v2_entry.py`` (IHP-Open-ADK)
+     - One entry per die, beside the assembly GDS that it writes for the
+       assembly rules. See :doc:`/adk/11_resolved_v2_entry`.
    * - Consumer
      - ``klayout/drc/run_drc.py``
      - Validates schema, version and structure before the deck runs.
@@ -105,7 +109,7 @@ Top level
 
 The schema requires only ``schema``, ``version`` and ``boundaries``. Everything
 else is optional, which means "no consumer fails when it is absent", not "no
-producer writes it": both producers always emit ``generator``,
+producer writes it": the producers always emit ``generator``,
 ``assembly_gds``, ``dbu_um`` and ``top_cell``.
 
 .. list-table::
@@ -178,6 +182,12 @@ Boundary entries
      - no
      - string
      - Die or library the instance came from.
+   * - ``cell``
+     - no
+     - string
+     - Name of the die's cell in the assembly GDS, as it stands in that file.
+       The schema does not list this key, and the rule deck reads it. See
+       `Which fields are authoritative`_.
    * - ``class``
      - no
      - string
@@ -206,12 +216,21 @@ Which fields are authoritative
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``polygon_dbu`` is the geometry. It is the only per-entry field the schema
-requires, and the only one the rule deck reads: ``layers_def.drc`` builds the
-``chiplet_boundary`` layer from it unconditionally.
+requires: ``layers_def.drc`` builds the ``chiplet_boundary`` layer from it
+unconditionally.
 
-``polygon_um`` and ``transform`` are provenance. They record how the producer
-got to the contour, they are convenient when reading the file by hand, and they
-must never be used in a check. The viewer makes the rule visible: it renders
+``cell`` names the die's cell in the layout. When the interposer adapter
+declares wire-bond pads, rule ASM.g reads them with every die cell left out, and
+``wire_bond_pads.drc`` finds each die cell by this name. Without ``cell`` it
+takes ``<instance>_<source_die>``, with ``_flipped`` appended when
+``transform.mirror_x`` is true, so an entry without ``cell`` needs both
+``instance`` and ``source_die``. When a name is missing, or the layout holds no
+cell of that name, the deck stops and gives no verdict
+(:doc:`/adk/03_asm_rules`).
+
+``polygon_um`` and the rest of ``transform`` are provenance. They record how the
+producer got to the contour, they are convenient when reading the file by hand,
+and they must never be used in a check. The viewer makes the rule visible: it renders
 markers from ``polygon_dbu * dbu_um`` precisely so that the picture is the
 checked geometry, and falls back to ``polygon_um`` only when ``polygon_dbu`` is
 absent.
@@ -283,7 +302,7 @@ The last step exists because the deck reads ``polygon_dbu`` blind, so a
 structurally malformed sidecar has to be caught by the runner rather than
 surfacing as a Ruby backtrace from inside KLayout.
 
-When the schema changes, bump the version in both producers and both reader
+When the schema changes, bump the version in every producer and both reader
 constants in one change set:
 
 .. list-table::
@@ -300,6 +319,9 @@ constants in one change set:
    * - gds2kicad
      - ``blackbox_chiplet.py``
      - ``_write_blackbox_manifest``
+   * - IHP-Open-ADK
+     - ``bridges/assembly_lvs/resolved_v2_entry.py``
+     - the ``adk-boundary-manifest`` document it writes
    * - IHP-Open-ADK
      - ``klayout/drc/run_drc.py``
      - ``SUPPORTED_MANIFEST_VERSION``

@@ -27,9 +27,10 @@ The repositories
       - The ``.chiplet`` format specification, the coordinate-frame contract,
         the JSON Schemas and the reference readers.
     * - |interposer-repo|
-      - Apache-2.0
+      - Apache-2.0, parts GPL-3.0 and MIT
       - The IntM4TM2 interposer technology: layers, KLayout technology, its own
-        fabrication DRC, and the Cu-pillar structures.
+        fabrication DRC and LVS decks, the device cells, the Cu-pillar
+        structures and the files the router reads.
     * - |interconnect-repo|
       - Apache-2.0
       - The attachment method registry: Cu pillars, solder bumps, microbumps,
@@ -58,7 +59,7 @@ The repositories
       - Placement, bumps and interposer routing as a draft KiCad board, a
         proof of concept, and the routing-technology descriptor contract. See
         :doc:`/tools/11_interposer_pnr`.
-    * - chiplet-flow
+    * - chiplet-die-flow
       - GPL-3.0-or-later
       - One die build with LibreLane, handed over as a ready die with its die
         contract, through the ``chiplet-die-flow`` command. See
@@ -168,7 +169,9 @@ Licensing in practice
 ---------------------
 
 The ADK, the format specification and both PDKs are Apache-2.0, so a rule deck,
-an adapter or a reader can be reused with minimal obligation. The tools built on
+an adapter or a reader can be reused with minimal obligation. Three folders of
+Python code in the interposer PDK are GPL-3.0 or MIT, among them the callbacks
+of its device cells. The tools built on
 KiCad and KLayout are GPL, as their upstreams require, and so are the flow
 engines in the table above, apart from the files ``NOTICE.md`` lists.
 

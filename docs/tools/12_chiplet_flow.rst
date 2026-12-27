@@ -28,13 +28,16 @@ This page covers ``build-die``, ``die-view``, ``emit-ready-die``,
 ``derive-padring-die``, ``pad-frame`` and ``emit-partner-die``. ``chiplet-die-flow <command>
 --help`` lists every option of a command.
 
-Three commands are not covered here. ``prepare-die`` makes the die project
+Five commands are not covered here. ``prepare-die`` makes the die project
 ``build-die`` builds for a bondpad-only die, a pad frame around a core: it
 stages and builds the core, then stages the die project around it.
 ``check-die-project`` reads that project back without changing anything and
 says whether it is still as prepared. ``emit-eda-views`` copies a built
 die's EDA views (DEF, SDC, LEF, Liberty, SPEF, pins and gate-level Verilog)
-from its LibreLane run into a record bound by digest. For a bondpad-frame
+from its LibreLane run into a record bound by digest. ``die-abstract`` writes
+the die abstract (``abstract.json`` and ``abstract.gds``) into a die folder
+that has none, and ``door-library`` writes ready dies as a library for the Door
+project editor. For a bondpad-frame
 die, start from the template in ``templates/chiplet-full/README.md`` of the
 staged tree.
 
@@ -59,6 +62,9 @@ A ready die is a directory of four files that move together:
         and the results of its checks.
     * - ``die-contract.json``
       - The die contract, described below.
+
+Beside them the die flow writes the die abstract, ``abstract.json`` and
+``abstract.gds``, with the outline and every pin, when the die allows it.
 
 The directory is relocatable: every path inside is relative to the contract.
 A packaging-flow run admits a ready die from its contract and places it. The
@@ -116,8 +122,11 @@ then build it and emit the ready die:
 pad opening layer is, a passivation ``aperture`` or a ``conductor``. ``--tier``
 is ``hermetic`` (no tool started), ``smoke`` (stops after the step
 ``--smoke-to`` names, with no die GDS) or ``full`` (RTL to GDS, the default).
-``build-die`` exits 0 once ``build.json`` is complete, whatever its checks say:
-read the record, not the exit code.
+``build-die`` exits 0 once ``build.json`` is complete, whatever its DRC and LVS
+say: read the record, not the exit code. One check does stop the build, before
+DRC and LVS. When a pad does not reach its core pin through metal, or metal joins
+the pads of two nets, ``build-die`` exits 1 and its LibreLane log names the pad,
+the net and the place.
 
 Inside the image, ``build-die`` runs the LibreLane the image carries, against
 its IHP SG13G2 PDK. A die configured for another PDK finds no such PDK there
@@ -186,7 +195,9 @@ and ground net, and the owner's signoff statement, with optional CDXML and
 refuses (exit 1) naming the key and the pad, and leaves no directory behind.
 ``DIR`` must not exist yet; its parent folder must.
 
-The command writes the four ready-die files into ``DIR``:
+The command writes the four ready-die files into ``DIR``, the package itself as
+``declaration.json`` and, when it can be drawn, the die abstract
+(``abstract.json`` and ``abstract.gds``). The four files are:
 
 - ``layout.gds``, a pads-only layout drawn from the package on the shared pad
   vocabulary. The generator runs under the interpreter
@@ -220,9 +231,11 @@ the die view against the layout. A check that does not hold reads ``fail``, and
 one the run holds no evidence for is left out for admission to read as a gap.
 The record's status is ``built-not-qualified``. The record names the PDK
 revision the build resolved. None of this qualifies the die: the record is a
-quote of what the build said, bound to the bytes it said it about. A die's
-checkpoint in a packaging-flow run reads these records; it does not run a die
-check again.
+quote of what the build said, bound to the bytes it said it about. At a die's
+checkpoint packaging-flow takes the LVS result from this record. It runs the
+die's DRC itself where it has a deck for the die's process, IHP SG13G2 in this
+release, and otherwise takes
+that result from the record too.
 
 Runs belong to packaging-flow
 -----------------------------
@@ -260,7 +273,7 @@ Codes are never renumbered, only added.
       - Meaning
     * - 0
       - Success. For ``build-die``: ``build.json`` is complete, whatever its
-        checks say.
+        DRC and LVS say.
     * - 1
       - A typed refusal; also ``run``, ``resume``, ``status`` and ``verify``.
     * - 2

@@ -43,7 +43,9 @@ Prerequisites
 - **The staged sources.** A checkout of each sibling repository that
   ``staging.pin`` lists, holding the commit it pins and any extra commit it
   names, beside the clone or in the
-  directory ``STAGE_SIBLINGS`` names, and the die records the image carries:
+  directory ``STAGE_SIBLINGS`` names. Each checkout has the folder name that
+  ``staging.pin`` gives it: chiplet-system-spec goes into ``chiplet-spec``, and
+  chiplet-die-flow into ``chiplet-flow``. Also the die records the image carries:
   the ``die-views/`` folder of an adk-examples checkout, whose records have to
   match ADK-Tools' ``die-views.sha256``.
 - **Network access** to github.com, gitlab.com and the Ubuntu snapshot archive
@@ -67,6 +69,7 @@ of the image you built:
 
 .. literalinclude:: /install/_recipe/build.sh
     :language: bash
+    :start-after: SPDX-License-Identifier
 
 The submodules under ``tools/`` are part of the version lockfile, so a clone
 without ``--recurse-submodules`` cannot build; ``git submodule update --init
@@ -497,7 +500,9 @@ The commands it lists include these:
       - KLayout, at the revision pinned by the Chiplet Studio submodule
     * - ``packaging-flow``
       - CLI
-      - The flow's orchestrator: dies, then the interposer, then assembly LVS
+      - Runs the flow from one ``system.chiplet``: dies, interposer, layout,
+        DRC and assembly LVS. It stops at each checkpoint for a person's
+        signature
     * - ``interposer-pnr``
       - CLI
       - Placement and routing of the interposer, a proof of concept
@@ -507,6 +512,9 @@ The commands it lists include these:
     * - ``assembly-lvs``
       - CLI
       - Assembly-stage LVS
+    * - ``chiplet-cosim``
+      - CLI
+      - Simulates the dies together, as the system file connects them
     * - ``chiplet-system-description``
       - CLI
       - System description over a source ``system.chiplet``

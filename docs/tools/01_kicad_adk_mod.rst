@@ -7,6 +7,11 @@ The layout tool of this flow is a fork of KiCad, |kicad-repo|. It is the tool in
 which you place dies, draw the interposer, route it, and from which the assembly
 leaves as a ``.chiplet`` file and a HyperLynx netlist.
 
+In a run of :doc:`/tools/10_packaging_flow` you do not draw the interposer.
+interposer-pnr places the dies and routes the metal, and writes a draft board that
+you can open here. The layout is then composed from the routed geometry, without a
+HyperLynx netlist.
+
 Why a fork
 ----------
 
@@ -37,13 +42,14 @@ shows up as a concrete failure:
 
 .. figure:: /_figures/nm_scale_ladder.*
     :align: center
-    :alt: A logarithmic length axis from 1 nanometre to 1 millimetre. The hardcoded constants of upstream KiCad cluster between 1 micrometre and 0.15 millimetre, the smallest interposer features sit between about 0.2 and 2 micrometres on a 5 nanometre grid, and the fork moves the four floors to 10 nanometres and adds grid presets down to 1 nanometre.
+    :alt: A logarithmic length axis from 1 nanometre to 1 millimetre. The hardcoded constants of upstream KiCad cluster between 1 micrometre and 0.4 millimetre, the smallest interposer features sit between about 0.2 and 2 micrometres on a 5 nanometre grid, and the fork moves the four floors to 10 nanometres and adds grid presets down to 1 nanometre.
     :width: 95%
 
     The same failures on a logarithmic length axis. Every upstream
     constant was chosen for the band on the right; the geometry being drawn
-    sits in the band on the left. The fork moves each constant down, or
-    replaces it with a value proportional to the design.
+    sits in the band on the left. The fork moves each constant down or
+    replaces it with a value proportional to the design, and removes the 46 um
+    limit by widening the arithmetic.
 
 Most of this is not a bug in KiCad so much as a tool being used nearly three
 orders of magnitude outside the range it was designed for. The 32-bit squared

@@ -325,9 +325,9 @@ for every angle that is not a multiple of 180 degrees.
     :alt: Four panels taking a pad from the die-local frame through the flip-chip mirror, then the rotation, then the translation by the die position into the canonical frame.
     :width: 90%
 
-    Mirror first, then rotate, then translate. Applying the flip-chip
-    mirror in the wrong place moves the whole pad field by a fixed offset and
-    leaves the layout looking plausible.
+    Mirror first, then rotate, then translate. Leaving out the flip-chip
+    mirror moves each pad by twice its own local x and leaves the layout looking
+    plausible.
 
 Worked case
 ~~~~~~~~~~~
@@ -429,8 +429,9 @@ stack.
     :alt: Cross-section of two dies on one interposer, one on a Cu-pillar stack and one on a microbump stack, seated at different heights above the same attachment surface.
     :width: 90%
 
-    The z-mounting rule. A die's seating plane is the attachment
-    surface plus the total height of its own connection stack, so two dies with
+    The z-mounting rule. A die's seating plane is the interposer's own z
+    plus the attachment surface plus the total height of the die's connection
+    stack, so two dies with
     different methods sit at different heights on the same interposer.
 
 .. _chiplet_mounting_plane:
@@ -728,8 +729,9 @@ PCB-bbox-corner, and marks it:
 
 It still emits ``anchor`` per component, ``bbox_center`` for the interposer and
 ``gds_origin`` for dies that came from ``gds_to_kicad``, because that
-information is available to it. Readers must refuse to load a file carrying
-``finalize_required: true``.
+information is available to it. Readers refuse a file carrying
+``finalize_required: true`` unless they are told to allow it; Chiplet Studio
+opens it read-only.
 
 ``hyp_to_gds.py --update-chiplet-file`` is the only place that owns the
 interposer GDS bbox, so it performs the frame conversion: the interposer

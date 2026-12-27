@@ -5,9 +5,11 @@ Pin lists
 
 A pin list is the ``*.pins.json`` artefact that carries a die's pad names and
 pad centres. It originates in |gds2kicad-repo|, where it is the single source of
-truth for pin names in the human-in-the-loop symbol and footprint workflow, and
-two ADK tools consume it: the 3Dblox exporter uses it to emit bump maps, and the
-pad-to-pillar alignment check uses it as a pad source.
+truth for pin names in the human-in-the-loop symbol and footprint workflow.
+Other tools write one too, among them ``chiplet-die-flow`` for a ready die;
+:doc:`/formats/00_shared_data` lists every writer. Two ADK tools consume it:
+the 3Dblox exporter uses it to emit bump maps, and the pad-to-pillar alignment
+check uses it as a pad source.
 
 .. important::
    The ADK does not specify the pin list formally. There is no JSON Schema for
@@ -23,7 +25,7 @@ pad-to-pillar alignment check uses it as a pad source.
    ``source_type``, ``dbu_um`` and ``pins``, and accepts the integer ``1`` as
    the legacy spelling of version ``"1.0"``. The ADK consumers on this page do
    not apply it, and the GDS path below writes neither ``source_type`` nor
-   ``dbu_um``. A ready die from ``chiplet-flow`` carries its own ``pins.json``
+   ``dbu_um``. A ready die from ``chiplet-die-flow`` carries its own ``pins.json``
    in the schema's form, beside its layout and die contract.
 
 Shape
@@ -193,7 +195,8 @@ at, and the one that produces a file the ADK consumers can read unmodified.
 The dbu_um caveat
 ~~~~~~~~~~~~~~~~~
 
-The two producers do not write the same metadata, and the difference matters.
+The two producers in gds2kicad do not write the same metadata, and the
+difference matters.
 
 ``footprint_to_pinlist.py`` writes ``dbu_um``. The ``PinList`` writer behind
 ``--extract-pins`` and the GUI's save action does not: its metadata block is
@@ -210,7 +213,9 @@ Both ADK consumers go through ``chiplet2dbx.load_pinlist``, which requires
 So a pin list extracted from a GDS needs the key added before the ADK can read
 it. ``PinList.load`` preserves every metadata key it does not recognise and
 ``PinList.save`` writes it back, so adding ``"dbu_um": 0.001`` by hand survives
-a later edit round trip through the editor.
+a later edit round trip through the editor. Add it before a die contract is
+made for the die: the contract binds the pin list by its digest, and the
+3Dblox export refuses a file that was changed after that.
 
 .. tip::
    Take ``dbu_um`` from the die layout it was extracted from, not from a

@@ -3,7 +3,7 @@ Environment and path discovery
 
 .. include:: /common.inc
 
-The ecosystem is seven repositories that have to find each other at run time.
+The ecosystem is several repositories that have to find each other at run time.
 The KiCad plugin needs the ADK's DRC runner. The HyperLynx to GDS converter
 needs the interposer PDK's Cu-pillar generator and the interconnect PDK's
 method manifest. The interposer PDK's bump mirror needs gds2kicad's pin list

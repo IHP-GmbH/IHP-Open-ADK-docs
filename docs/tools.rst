@@ -30,3 +30,7 @@ Tools and reference PDKs
     Assembly LVS <tools/09_assembly_lvs>
     chiplet-cosim <tools/13_chiplet_cosim>
     Mixed simulation <tools/14_mixed_simulation>
+
+The ``.chiplet`` format and its command ``chiplet-system-description`` are on
+:doc:`/formats/01_chiplet`. The image that holds all the tools is on
+:doc:`/tools/07_adk_tools_image`.

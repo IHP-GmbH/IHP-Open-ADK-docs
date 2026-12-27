@@ -38,7 +38,7 @@ governs every version number in the repository. The library release,
     ``"1.0"``.
     Minor 1.1 tagged ``solder_bump`` with its minor and closed
     ``assembly.units`` to ``um``. Minor 1.7 added carrier devices, components
-    of type ``carrier_macro``, which these pages do not describe yet. The
+    of type ``carrier_macro`` (:doc:`/formats/02_chiplet_components`). The
     other minors add content to source documents only.
 
 
@@ -543,11 +543,12 @@ reading that skipped any of them.
 The carrier
 ~~~~~~~~~~~
 
-Elaboration refuses a source whose carrier technology is not IntM4TM2. The
-finding carries the code ``carrier_unsupported_technology`` and its message
-starts with ``CARRIER_UNSUPPORTED_TECHNOLOGY``. IntM4TM2 is the only carrier
-this release models, and the KiCad export plugin refuses a system on another
-carrier with the same id.
+Elaboration refuses a source whose carrier technology no technology package
+answers for. The finding carries the code ``carrier_unsupported_technology`` and
+its message starts with ``CARRIER_UNSUPPORTED_TECHNOLOGY``. packaging-flow reads
+the package of another carrier from the registry, but this release places dies on
+IntM4TM2 only, so a run on another carrier stops before ``place-check``. The
+KiCad export plugin refuses a system on another carrier with the same id.
 
 The assembly the elaborator writes declares the carrier's mount plane as the
 interposer's ``attachment_surface_z``, with the carrier centred at z 0. No body
@@ -628,7 +629,7 @@ Reader behaviour that warns or falls back rather than failing:
 Consumer-level expectations, not enforced by the reference library:
 
 13. Component ``id`` values are unique.
-14. Component ``type`` is one of the four canonical values.
+14. Component ``type`` is one of the five canonical values.
 15. A ``technology`` reference names a defined technology id.
 16. A ``layout`` or ``layer_properties`` path exists at the resolved location.
 17. An interposer that seats dies and declares no ``attachment_surface_z`` has
@@ -738,8 +739,9 @@ Checking a file and running the conformance suite
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The ``conformance/`` folder of the specification repository holds fixtures and
-pytest suites that pin reader behaviour across implementations. From the root
-of a checkout:
+pytest suites that pin reader behaviour across implementations. One test looks
+for commits in the history, so use a full clone, not a shallow one. From its
+root:
 
 .. code-block:: bash
 

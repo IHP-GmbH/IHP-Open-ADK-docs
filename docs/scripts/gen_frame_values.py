@@ -334,7 +334,7 @@ def reference_design_values(plane, methods):
     ]
 
     # flow/08 states how far the shared die's GDS origin sits from its
-    # outline centre, which is what chiplet2dbx shifts the outline by.
+    # outline centre.
     layouts = {str(ref.get(ref.component(die), "layout")) for die in DIES}
     cells = {str(ref.get(ref.component(die), "top_cell")) for die in DIES}
     if len(layouts) != 1 or len(cells) != 1:

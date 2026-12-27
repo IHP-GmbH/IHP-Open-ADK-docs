@@ -99,9 +99,11 @@ Running the exporter
 
     python3 openroad/chiplet2dbx.py \
         --chiplet demo.chiplet \
-        --out-dir build/3dblox
+        --out-dir build/3dblox \
+        --contract U1=contracts/die_a \
+        --contract U2=contracts/die_b
 
-    # Bump-aware export: one pin list and one die contract per die
+    # Bump-aware export: a pin list for each die as well
     python3 openroad/chiplet2dbx.py \
         --chiplet demo.chiplet \
         --out-dir build/3dblox \
@@ -171,10 +173,12 @@ placement and connection blocks read:
         bot: ~
         thickness: 0
 
-Two conversions are visible there. ``.chiplet`` positions are geometric
-centres and 3Dblox places by corner, so ``loc`` is the position minus half the
-placed span; a quarter turn swaps the width and height spans before that
-subtraction, because the centre stays put while the footprint rotates. And the
+Two conversions are visible there. 3Dblox places by corner, so ``loc`` is the
+centre of the placed outline minus half its span. The interposer's position is
+its centre. A ``gds_origin`` die's position is its GDS origin, and the exporter
+takes the offset from there to the outline's centre from the die's GDS box,
+mirrored for a flip and turned with the die; a quarter turn also swaps the
+width and height spans. And the
 substrate carries a grounded ``<interposer>_mount`` connection with no ``bot``
 so that the linter's floating-component check has a reference chip to anchor
 the stack on.
@@ -336,7 +340,10 @@ then gains:
   ``bumpInstName bumpCellType x y portName netName``, with x and y being the
   bump centre in the def-local frame;
 - a ``LEF_file`` reference to a bump macro LEF for that connection method,
-  rendered by the interconnect PDK's ``bump_lef_generator``;
+  rendered by the interconnect PDK's ``bump_lef_generator``. The macro is named
+  ``BUMP_<METHOD>``, or ``BUMP_<METHOD>__<technology>`` when dies of more than
+  one technology use the method, because OpenROAD finds a macro by its name
+  alone;
 - a ``bmap:`` key on the def's ``front`` region.
 
 Together these activate the linter's bump-alignment check.
@@ -351,8 +358,8 @@ Pin coordinates in the artefact are die-local GDS database units
 (``center_x_dbu``, ``center_y_dbu``), y-up, relative to the GDS origin;
 ``load_pinlist`` converts them to micrometres with the file's own ``dbu_um``,
 which is why a pin list without ``dbu_um`` is rejected outright. The def-local
-position is ``pin + dimensions/2``, mirrored
-in x for ``flip_chip`` dies: this ecosystem realises the flip as a layout
+position is the pin minus the lower-left corner of the die's GDS box. For a
+``flip_chip`` die, x is the box's right edge minus the pin's x: this ecosystem realises the flip as a layout
 mirror, while the target's flipped orientation leaves bump x and y unchanged.
 A pin that lands outside the declared outline is a hard error naming the
 offending pins, because it means the pin list and the dimensions describe
@@ -396,10 +403,11 @@ ready die described in :doc:`/tools/12_chiplet_flow`.
         --out-dir build/3dblox \
         --views U1=views/u1/eda-views.json \
         --contract U1=contracts/die_a \
+        --contract U2=contracts/die_b \
         --top-verilog build/top.v
 
-Both flags are repeatable, and every ``--views`` needs a ``--contract`` for
-the same ``REF`` and the other way round. ``REF`` must name a die in the
+Both flags are repeatable. Every ``--views`` needs a ``--contract`` for the same
+``REF``, and so does every die without a record. ``REF`` must name a die in the
 assembly. A die cannot be given both a pin list and a record. Dies without a
 record in the same run are exported as black boxes, as described above.
 
@@ -535,20 +543,25 @@ Importable entry points
     load_chiplet(path) -> dict
     load_pinlist(path) -> [{"name", "x_um", "y_um"}, ...]
     load_views(record, contract_dir, corner=None) -> dict
+    load_die_box(contract_dir, die, layout, pins_path=None) -> bbox_um
     render_3dbv(assembly, *, die_pins=None, die_views=None,
-                base_dir=None) -> str
+                base_dir=None, die_boxes=None) -> str
     render_3dbx(assembly, dbv_filename, *, die_pins=None, die_views=None,
-                top_verilog=None) -> str
-    render_bmap(assembly, def_name, *, die_pins=None, die_views=None) -> str
+                top_verilog=None, die_boxes=None) -> str
+    render_bmap(assembly, def_name, *, die_pins=None, die_views=None,
+                die_boxes=None) -> str
     render_tech_lef(precision, route_layer=None) -> str
     export_3dblox(assembly, out_dir, name=None, die_pins=None,
-                  die_views=None, corner=None, top_verilog=None)
+                  die_views=None, corner=None, top_verilog=None,
+                  die_boxes=None)
         -> (dbv_path, dbx_path, [extra_paths])
 
 The three renderers take their options keyword-only; ``export_3dblox`` takes
 them as ordinary keyword arguments. The renderers take ``die_views`` values as
 ``load_views`` results, while ``export_3dblox`` takes each as a
-``(record, contract_dir)`` pair and loads it at ``corner``.
+``(record, contract_dir)`` pair and loads it at ``corner``. ``die_boxes`` maps
+each die without a record to its GDS box, as ``load_die_box`` returns it; a die
+without a box is refused.
 
 The renderers run the same model checks as the export, but two things only
 ``export_3dblox`` (and so the CLI) does. It checks the ``top_verilog`` file

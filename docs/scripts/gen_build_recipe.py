@@ -49,6 +49,8 @@ from _common import (
 
 INSTALL_DIR = os.path.join(DOCS_DIR, "install")
 
+RECIPE_LICENCE = "# Copyright 2026 IHP Open ADK Authors\n# SPDX-License-Identifier: Apache-2.0\n"
+
 
 def section_block(readme, heading):
     """The text of the first bash block of the README section under heading,
@@ -105,6 +107,12 @@ def update_recipe(build_lines, update_block):
     return "".join(lines[:build] + [note] + nix + lines[build:])
 
 
+def write_recipe(name, text):
+    """One recipe file, under its licence. The pages leave out the lines up to
+    the SPDX one."""
+    write_text(os.path.join(INSTALL_DIR, "_recipe", name), RECIPE_LICENCE + text)
+
+
 def main():
     require_submodule(TOOLS, "src/ADK-Tools")
     tag = release_tag(TOOLS, "ADK-Tools")
@@ -115,12 +123,10 @@ def main():
     image = index_of(lines, "export ADK_TOOLS_IMAGE=")
     if image < checks:
         fail("the README build block reads the image ID before the staging checks")
-    write_text(os.path.join(INSTALL_DIR, "_recipe", "clone.sh"), "".join(lines[: checks + 1]))
-    write_text(os.path.join(INSTALL_DIR, "_recipe", "build.sh"), "".join(lines[: image + 1]))
-    write_text(
-        os.path.join(INSTALL_DIR, "_recipe", "update.sh"),
-        update_recipe(lines, resolve(section_block(readme, "## Updating an existing clone"), tag)),
-    )
+    write_recipe("clone.sh", "".join(lines[: checks + 1]))
+    write_recipe("build.sh", "".join(lines[: image + 1]))
+    write_recipe("update.sh", update_recipe(
+        lines, resolve(section_block(readme, "## Updating an existing clone"), tag)))
     write_text(
         os.path.join(INSTALL_DIR, "_release_tag.inc"),
         GENERATED_BANNER.format(script="gen_build_recipe.py")

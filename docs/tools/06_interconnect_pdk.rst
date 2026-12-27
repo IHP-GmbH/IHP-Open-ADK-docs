@@ -72,7 +72,7 @@ The method registry
 
 ``manifest/interconnect_methods.json`` is the single source of truth. Its schema
 is at ``manifest/schema/interconnect_methods.schema.json`` (JSON Schema
-draft-07), and the top-level key is ``schema_version``, currently ``1.1``. The
+draft-07), and the top-level key is ``schema_version``, currently ``1.2``. The
 repository otherwise follows the IHP Open-PDK directory convention
 (``libs.tech/<tool>/``, ``libs.ref/``), as the interposer PDK does. The
 manifest lives at the repository root rather than under ``libs.tech/<tool>/``
