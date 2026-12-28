@@ -2,6 +2,7 @@ How ADK-Tools is built and pinned
 =================================
 
 .. include:: /common.inc
+.. include:: /install/_release_tag.inc
 
 .. warning::
     packaging-flow, interposer-pnr, assembly-lvs, chiplet-die-flow,
@@ -9,6 +10,8 @@ How ADK-Tools is built and pinned
     yet. The image build stages the first five and reads die records from
     the examples, so a public reader cannot build the full image until
     they are.
+
+    .. include:: /install/_image_build_stops.inc
 
 ADK-Tools is the distribution channel of the ecosystem: one Docker image that
 carries every tool of the heterogeneous integration flow, compiled and
@@ -457,7 +460,8 @@ out the new one rather than pulling. This is the recipe of the ADK-Tools
 README, with the ``nix build`` step of its build recipe added before
 ``./build.sh``: ``build.sh`` copies OpenROAD, LibreLane and the other Nix
 packages from the host's store, and they have to be realised at the commit you
-build.
+build. If :ref:`LibreLane's source <librelane_source>` is not in that store yet,
+add it first.
 
 .. literalinclude:: /install/_recipe/update.sh
     :language: bash

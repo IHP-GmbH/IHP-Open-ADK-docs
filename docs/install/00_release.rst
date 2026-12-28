@@ -12,6 +12,8 @@ The preview release
     the examples, so a public reader cannot build the full image until
     they are.
 
+    .. include:: /install/_image_build_stops.inc
+
 The preview release is three things that move together: an ADK-Tools release
 tag, the image you build from it, and an adk-examples checkout.
 No image is published: you build the one you run, and it gets an ID of its
@@ -78,7 +80,9 @@ hour of build.
 2. The image
 ------------
 
-Build it as :doc:`/install/01_container` describes, from ``nix build`` to
+Add :ref:`LibreLane's source <librelane_source>` to Nix's store once; without
+that step ``nix build`` stops in this release. Then build the image as
+:doc:`/install/01_container` describes, from ``nix build`` to
 ``./build.sh``, in the clone and with the same ``STAGE_DIE_VIEWS_DIR``. Then
 read the ID of the image you built:
 

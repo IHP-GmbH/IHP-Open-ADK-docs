@@ -93,9 +93,8 @@ image's venv, pre-set as ``KICAD_CHIPLET_PYTHON``. Open pcbnew and go to
 On a host install there are two steps, with the commands in
 :ref:`host_plugin_install`. First, link the repository's
 ``plugins/chiplet_export`` directory, not the repository root, into KiCad's
-scripting plugins folder. The version segment of that folder is the KiCad
-version whose configuration you are extending, ``9.0`` for a stock KiCad 9 and
-``9.99`` for the ADK fork (:doc:`/tools/01_kicad_adk_mod`). Second, give the
+scripting plugins folder. The version segment of that folder is ``9.99``, the
+version the ADK fork reports (:doc:`/tools/01_kicad_adk_mod`). Second, give the
 plugin a worker Python: the plugin itself runs inside KiCad's bundled
 interpreter, which has neither the KLayout module nor PyYAML, so the GDS worker
 runs as a subprocess under a venv of its own.
