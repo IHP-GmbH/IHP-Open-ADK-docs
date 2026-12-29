@@ -26,7 +26,8 @@ prerequisites in full.
 ------------------
 
 Before the ``nix build`` line, add :ref:`LibreLane's source <librelane_source>`
-to Nix's store once. Without that step the line stops in this release.
+to Nix's store once and :ref:`allow the binary cache <nix_binary_cache>`.
+Without these two steps the line stops in this release.
 
 .. literalinclude:: /install/_recipe/build.sh
     :language: bash
