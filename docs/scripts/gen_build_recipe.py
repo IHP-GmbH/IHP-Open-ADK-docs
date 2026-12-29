@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 IHP Open ADK Authors
 # SPDX-License-Identifier: Apache-2.0
-"""Copy the image build recipe out of the pinned ADK-Tools README.
+"""Copy the image build recipe out of the pinned ADK-Tools checkout.
 
 The README's Build section is the one place the build sequence is maintained.
 The install pages include these copies of it instead of retyping it, so a
@@ -29,9 +29,15 @@ Writes, under docs/install/:
   README asks for the Nix packages to be realised at every commit built, but
   its update block leaves the step out, and a reader runs a block top to
   bottom;
+- ``_recipe/nix.conf``: the binary cache that flake.nix names, as the lines a
+  host's Nix configuration takes. Nix ignores the setting in flake.nix for a
+  user it does not trust;
+- ``_recipe/librelane-source.sh``: the commands that add LibreLane's source to
+  Nix's store as flake.lock records it, for as long as the lock has that fault;
 - ``_release_tag.inc``: defines |release-tag|.
 """
 
+import json
 import os
 import re
 
@@ -48,6 +54,10 @@ from _common import (
 )
 
 INSTALL_DIR = os.path.join(DOCS_DIR, "install")
+
+# flake.lock holds this hash for LibreLane. The download has two empty folders
+# more, and with them another hash, so Nix refuses it.
+LIBRELANE_HASH_WITHOUT_EMPTY_FOLDERS = "sha256-cd+69yIBSnci2SE8sRj3wjIJidFctW8ugxLej+t2aq4="
 
 
 def section_block(readme, heading):
@@ -105,6 +115,35 @@ def update_recipe(build_lines, update_block):
     return "".join(lines[:build] + [note] + nix + lines[build:])
 
 
+def librelane_source(lock):
+    """The commands that put LibreLane's source into Nix's store under the hash
+    flake.lock records for it, without the two empty folders of its download."""
+    locked = json.loads(lock)["nodes"]["librelane"]["locked"]
+    if locked["narHash"] != LIBRELANE_HASH_WITHOUT_EMPTY_FOLDERS:
+        fail("ADK-Tools flake.lock records another LibreLane source: take the "
+             "paragraph on it out of install/01_container.rst, and this recipe")
+    return """curl -L https://github.com/{owner}/{repo}/archive/{rev}.tar.gz | tar xz
+mv {repo}-{rev} source
+rmdir source/test/designs source/test/steps/all
+nix-store --add source
+""".format(**locked)
+
+
+def nix_cache_settings(flake):
+    """The settings of flake.nix's nixConfig, one nix.conf line each."""
+    block = re.search(r"^  nixConfig = \{\n(.*?)^  \};", flake, re.MULTILINE | re.DOTALL)
+    if not block:
+        fail("ADK-Tools flake.nix has no nixConfig block")
+    settings = re.findall(r"^    ([a-z-]+) = \[(.*?)\];", block.group(1),
+                          re.MULTILINE | re.DOTALL)
+    names = [name for name, _ in settings]
+    if names != ["extra-substituters", "extra-trusted-public-keys"]:
+        fail("ADK-Tools flake.nix sets {} in nixConfig; the install page tells "
+             "a reader to copy a cache and its key only".format(names))
+    return "".join("{} = {}\n".format(name, " ".join(re.findall(r'"([^"]+)"', values)))
+                   for name, values in settings)
+
+
 def main():
     require_submodule(TOOLS, "src/ADK-Tools")
     tag = release_tag(TOOLS, "ADK-Tools")
@@ -121,6 +160,10 @@ def main():
         os.path.join(INSTALL_DIR, "_recipe", "update.sh"),
         update_recipe(lines, resolve(section_block(readme, "## Updating an existing clone"), tag)),
     )
+    write_text(os.path.join(INSTALL_DIR, "_recipe", "nix.conf"),
+               nix_cache_settings(read_text(os.path.join(TOOLS, "flake.nix"))))
+    write_text(os.path.join(INSTALL_DIR, "_recipe", "librelane-source.sh"),
+               librelane_source(read_text(os.path.join(TOOLS, "flake.lock"))))
     write_text(
         os.path.join(INSTALL_DIR, "_release_tag.inc"),
         GENERATED_BANNER.format(script="gen_build_recipe.py")

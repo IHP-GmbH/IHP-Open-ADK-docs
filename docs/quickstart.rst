@@ -11,6 +11,8 @@ Quickstart
     the examples, so a public reader cannot build the full image until
     they are.
 
+    .. include:: /install/_image_build_stops.inc
+
 The shortest path from nothing to a checked assembly, in four steps. The first
 builds the image and takes about an hour.
 
@@ -22,6 +24,10 @@ prerequisites in full.
 
 1. Build the image
 ------------------
+
+Before the ``nix build`` line, add :ref:`LibreLane's source <librelane_source>`
+to Nix's store once and :ref:`allow the binary cache <nix_binary_cache>`.
+Without these two steps the line stops in this release.
 
 .. literalinclude:: /install/_recipe/build.sh
     :language: bash

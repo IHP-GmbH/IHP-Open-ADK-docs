@@ -542,14 +542,14 @@ Docker-built ``build/chiplet-studio`` will generally not run directly on the
 host; launch it through the scripts.
 
 **Manual build.** Requires Qt6, yaml-cpp, OpenGL and KLayout libraries. KLayout
-is a submodule and is built first:
+is a submodule and is built first. From the root of a clone made with
+``--recurse-submodules``:
 
 .. code-block:: bash
 
-    cd extern/klayout && ./build.sh -j$(nproc)
-    mkdir build && cd build
-    cmake .. -DKLAYOUT_BUILD_DIR=../extern/klayout/bin-release
-    make -j$(nproc)
+    (cd extern/klayout && ./build.sh -j8 -without-qtbinding)
+    cmake -S . -B build -DKLAYOUT_BUILD_DIR="$PWD/extern/klayout/bin-release"
+    cmake --build build -j8
 
 **Portable bundle.** ``scripts/build-portable.sh`` is not supported. It has not
 been run since June 2026; treat it as unmaintained until it is revived and

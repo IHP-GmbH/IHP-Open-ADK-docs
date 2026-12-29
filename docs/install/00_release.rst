@@ -12,6 +12,8 @@ The preview release
     the examples, so a public reader cannot build the full image until
     they are.
 
+    .. include:: /install/_image_build_stops.inc
+
 The preview release is three things that move together: an ADK-Tools release
 tag, the image you build from it, and an adk-examples checkout.
 No image is published: you build the one you run, and it gets an ID of its
@@ -78,7 +80,10 @@ hour of build.
 2. The image
 ------------
 
-Build it as :doc:`/install/01_container` describes, from ``nix build`` to
+Add :ref:`LibreLane's source <librelane_source>` to Nix's store once and
+:ref:`allow the binary cache <nix_binary_cache>`; without these two steps
+``nix build`` stops in this release. Then build the image as
+:doc:`/install/01_container` describes, from ``nix build`` to
 ``./build.sh``, in the clone and with the same ``STAGE_DIE_VIEWS_DIR``. Then
 read the ID of the image you built:
 
@@ -611,6 +616,11 @@ A whole run with solder bumps has not been tested
     interposer, or it stops before it writes the GDS and says why. A whole run
     with such a die has not been tested. For a run up to the fab file, use
     ``cupillar_opt1``, ``cupillar_opt2`` or ``cupillar_opt3``.
+
+``nix build`` stops with a hash mismatch at ``yosys-slang``
+    The archive of this source has changed in one line; its code has not. Allow
+    the binary cache as :doc:`/install/01_container` describes: Nix then takes
+    the plug-in from there, already built.
 
 A LibreLane Classic flow run in the image fails at ``Magic.StreamOut``
     The image's Magic is 8.3.610, from LibreLane's Nix closure, and the PDK's
