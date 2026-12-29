@@ -44,7 +44,8 @@ Prerequisites
   each one is there. Running an image built this way needs no Nix. The commands
   use Nix flakes. If Nix says that the feature ``nix-command`` or ``flakes`` is
   disabled, add the line ``experimental-features = nix-command flakes`` to
-  ``~/.config/nix/nix.conf``.
+  ``~/.config/nix/nix.conf``. Your user has to be allowed to use one more binary
+  cache; see `Build the image`_.
 - **git** and **python3**, for the clone and the build scripts.
 - **The staged sources.** A checkout of each sibling repository that
   ``staging.pin`` lists, holding the commit it pins and any extra commit it
@@ -70,7 +71,7 @@ Build the image
 
 .. _librelane_source:
 
-One step comes first. The ``flake.lock`` of |release-tag| records LibreLane's
+Two steps come first. The ``flake.lock`` of |release-tag| records LibreLane's
 source without two empty folders that its download contains, so ``nix build``
 stops there with ``mismatch in field 'narHash'``. Add the source to Nix's store
 once, as the lock records it. In an empty folder, not in the clone:
@@ -82,6 +83,19 @@ The last command prints
 ``/nix/store/k817lzgy51jdkr61nfr8cjk12s98m6js-source``. If it prints another
 path, the source is not the one the lock names, and the build stops again. You
 can delete the folder afterwards.
+
+.. _nix_binary_cache:
+
+``nix build`` needs the binary cache of the FOSSi Foundation, which
+``flake.nix`` names. OpenROAD comes from it, and so does a plug-in of LibreLane
+that Nix can no longer check against its pinned hash. Nix takes that setting
+from a flake only for a trusted user; for any other user it prints ``ignoring
+untrusted flake configuration setting``, and the build stops with ``hash
+mismatch`` at ``yosys-slang``. An administrator adds these two lines to
+``/etc/nix/nix.conf`` and restarts the Nix daemon:
+
+.. literalinclude:: /install/_recipe/nix.conf
+    :language: ini
 
 The ADK-Tools README, section Build, gives the sequence, up to reading the ID
 of the image you built:
@@ -96,15 +110,6 @@ missing sibling checkout or die record in seconds. ``nix build`` realises the
 pinned Nix packages in the host's store; run it once at the commit you build and
 keep the ``result`` links it leaves, which protect those paths from garbage
 collection.
-
-OpenROAD comes from the binary cache of the FOSSi Foundation, which
-``flake.nix`` names. Nix takes that setting from a flake only for a trusted
-user; for any other user it prints ``ignoring untrusted flake configuration
-setting`` and compiles OpenROAD. To use the cache, an administrator adds these
-two lines to ``/etc/nix/nix.conf`` and restarts the Nix daemon:
-
-.. literalinclude:: /install/_recipe/nix.conf
-    :language: ini
 
 ``build.sh`` takes an optional tag, two environment variables and two options:
 
