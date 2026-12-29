@@ -9,7 +9,8 @@ Installing on the host
     recipe, the ADK-Tools ``Dockerfile``, which is the only place the real
     dependency set is recorded. It is a best-effort route: no combination of
     host-installed versions is gated by the verify stage, so when something
-    behaves differently from the container, the container is right.
+    behaves differently from the container, the container is right. At present the
+    image cannot be built from scratch; :doc:`/install/01_container` says why.
 
 Read this page if you already have a KLayout installation you need to keep,
 if you cannot run Docker, or if you are developing one of the tools and
@@ -43,6 +44,7 @@ KLayout, and the runtime utilities. On Ubuntu 24.04 the same set is:
 
 .. code-block:: bash
 
+    sudo apt-get update
     sudo apt-get install -y \
         build-essential cmake ninja-build gettext git curl wget file \
         ca-certificates pkg-config \
@@ -138,7 +140,18 @@ The KLayout libraries linked into Chiplet Studio
     pinned by Chiplet Studio, independently of the wheel version above.
 
 An ordinary distribution KLayout package satisfies the first two roles as long
-as it is recent enough. Only the third requires a source build.
+as it is recent enough. The package of Ubuntu 24.04, 0.28.16, is not: the rule
+checker stops with ``Minimum KLayout version is 0.29.11``. Install the package
+that KLayout publishes for Ubuntu 24.04:
+
+.. code-block:: bash
+
+    curl -fLO https://www.klayout.org/downloads/Ubuntu-24/klayout_0.30.5-1_amd64.deb
+    sudo apt-get install -y ./klayout_0.30.5-1_amd64.deb
+
+Only the third role requires a source build. The ``klayout`` program which that
+build leaves behind has no Qt bindings, so the interposer PDK's verification
+menu does not work in it.
 
 The KiCad fork
 --------------
@@ -148,7 +161,7 @@ the way the image does:
 
 .. code-block:: bash
 
-    git clone https://github.com/IHP-GmbH/KiCad-ADK-MOD.git
+    git clone --no-tags https://github.com/IHP-GmbH/KiCad-ADK-MOD.git
     cmake -G Ninja -S KiCad-ADK-MOD -B build/kicad \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
@@ -158,6 +171,9 @@ the way the image does:
         -DKICAD_BUILD_QA_TESTS=OFF
     ninja -C build/kicad -j8
     sudo ninja -C build/kicad install
+
+Clone it without tags, as shown: KiCad reads its version from the newest tag, and
+the release tag of this repository stops the build.
 
 ``KICAD_SCRIPTING_WXPYTHON=ON`` is the flag that matters. It is what puts the
 ``pcbnew`` Python module on the system path, and the headless export pipeline,
@@ -182,7 +198,21 @@ Symbol and footprint libraries
     set. The image clones ``kicad-symbols`` and ``kicad-footprints`` at tag
     ``9.0.9.1`` and points ``KICAD9_SYMBOL_DIR`` and ``KICAD9_FOOTPRINT_DIR``
     at them. On a host, an ordinary distribution install of the v9 libraries
-    is fine.
+    is fine. Ubuntu 24.04 packages version 7, so clone them there, about
+    420 MB, and give KiCad their library tables. Without them pcbnew starts,
+    but has no standard symbols and footprints to place:
+
+    .. code-block:: bash
+
+        git clone --depth 1 --branch 9.0.9.1 \
+            https://gitlab.com/kicad/libraries/kicad-symbols.git
+        git clone --depth 1 --branch 9.0.9.1 \
+            https://gitlab.com/kicad/libraries/kicad-footprints.git
+        export KICAD9_SYMBOL_DIR="$PWD/kicad-symbols"
+        export KICAD9_FOOTPRINT_DIR="$PWD/kicad-footprints"
+        mkdir -p ~/.config/kicad/9.99
+        cp -n kicad-symbols/sym-lib-table kicad-footprints/fp-lib-table \
+            ~/.config/kicad/9.99/
 
 .. tip::
     If pcbnew is slow to start, the cause is usually footprint enumeration: the
@@ -294,8 +324,12 @@ in-tree KLayout libraries at run time:
 
 .. code-block:: bash
 
-    export LD_LIBRARY_PATH="$PWD/chiplet-studio/extern/klayout/bin-release"
-    chiplet-studio/build/chiplet-studio path/to/assembly.chiplet
+    LD_LIBRARY_PATH="$PWD/chiplet-studio/extern/klayout/bin-release" \
+        chiplet-studio/build/chiplet-studio \
+        chiplet-studio/examples/simple_assembly/assembly.chiplet
+
+Set ``LD_LIBRARY_PATH`` for this command only. Exported, it makes the installed
+``klayout`` load Chiplet Studio's libraries, and that program crashes.
 
 .. note::
     CMake bakes an absolute configuration directory into the binary. If you
@@ -337,10 +371,12 @@ at an IHP-Open-PDK checkout to get the PCell path:
 
 .. code-block:: bash
 
-    export PDK_ROOT=/path/to/IHP-Open-PDK
+    git clone --recurse-submodules https://github.com/IHP-GmbH/IHP-Open-PDK.git
+    export PDK_ROOT="$PWD/IHP-Open-PDK"
 
-What is actually needed is small: the ``sg13g2_pycell_lib`` PCell library and
-the ``sg13g2.lyt``, ``.lyp`` and ``.map`` technology files under
+That clone takes about 1.8 GB. What is actually needed is small: the
+``sg13g2_pycell_lib`` PCell library and the ``sg13g2.lyt``, ``.lyp`` and
+``.map`` technology files under
 ``ihp-sg13g2/libs.tech/klayout/``, plus the ``pycell4klayout-api`` and
 ``pypreprocessor`` submodules of that repository. The image checks out exactly
 that slice, a few megabytes rather than the full PDK.
@@ -374,14 +410,24 @@ Wiring it together
 ------------------
 
 Once the pieces are on disk, the tools find each other through the discovery
-chain, not through hard-coded paths. A host installation that keeps every
-checkout as a sibling in one directory is resolved by the upward walk, with one
-exception: the export plugin looks for the ADK only next to its own package
-directory, which inside the plugin repository never matches. Set ``ADK_ROOT``
-in the environment KiCad starts from, or as a KiCad project text variable.
-Anything else needs the environment variables set. The full precedence
-rules, the accepted directory names, and which lookups fail loudly rather than
-degrading silently are in :doc:`/install/03_environment`.
+chain, not through hard-coded paths. When every checkout is a sibling in one
+directory, the upward walk finds OpenIntM4TM2, IHP-Interconnect-IntM4TM2 and
+IHP-Open-PDK. It does not find IHP-Open-ADK and gds2kicad under the names they
+clone to, so keep ``ADK_ROOT`` and ``GDS_TO_KICAD_ROOT`` set, also in the
+environment KiCad starts from. An ``export`` lasts for one terminal: to keep
+these variables, put them into your shell profile, with full paths. The full
+precedence rules, the accepted directory names, and which lookups fail loudly
+rather than degrading silently are in :doc:`/install/03_environment`.
+
+The ADK checks a system file strictly only when the Python reader of
+chiplet-system-spec is installed in the same environment. In the folder that
+holds the clones, clone it if you do not have it yet, and install the reader:
+
+.. code-block:: bash
+
+    git clone https://github.com/IHP-GmbH/chiplet-system-spec.git
+    export CHIPLET_SPEC_ROOT="$PWD/chiplet-system-spec"
+    ~/adk-venv/bin/pip install "$CHIPLET_SPEC_ROOT/reference/python"
 
 A reasonable check that the installation is coherent is to run the test suites
 the image runs, from each checkout:
@@ -396,6 +442,19 @@ the image runs, from each checkout:
     cd "$INTERCONNECT_PDK_ROOT/libs.tech/klayout" && \
         ~/adk-venv/bin/python3 -m pytest interconnect_tests -q
 
+A suite skips a test when something it needs is not there, and lists the skipped
+tests at its end. Without a ``klayout`` program the ADK's rule-check regression is
+among them. With all the steps above, these are still skipped: the tests that
+need the container image with OpenROAD's 3Dblox reader, two that need the
+reference design of ADK-Tools beside the clones, one that looks for the ADK in a
+folder named ``adk``, and those that need data which is not in the public
+repositories.
+
+The interposer line leaves out the tests that start KLayout, ngspice, Xschem or
+``kicad-cli``, and the slow field solves. Add ``-m "live_tool or slow"`` to run
+them. This page installs neither ngspice nor Xschem as a program, so the tests
+that need one of the two are skipped.
+
 The plugin suite additionally needs ``pcbnew`` importable, and its byte-exact
 writer tests self-skip when it is not. That difference is exactly why the
-container is the supported path: inside it, nothing skips.
+container is the supported path: inside it, those tests run.

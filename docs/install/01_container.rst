@@ -2,6 +2,7 @@ Building and running the image
 ==============================
 
 .. include:: /common.inc
+.. include:: /install/_release_tag.inc
 
 .. warning::
     packaging-flow, interposer-pnr, assembly-lvs, chiplet-die-flow,
@@ -9,6 +10,8 @@ Building and running the image
     yet. The image build stages the first five and reads die records from
     the examples, so a public reader cannot build the full image until
     they are.
+
+    .. include:: /install/_image_build_stops.inc
 
 The supported way to run the flow is the ADK-Tools container. It carries every
 tool of the ecosystem, compiled against each other and pre-wired: the KiCad
@@ -38,7 +41,11 @@ Prerequisites
 - **Nix** on the host. ``build.sh`` copies OpenROAD, LibreLane and its
   interpreter, the SG13G2 PDK and the simulation engines and viewers from the
   host's Nix store into the image's own store, and refuses to build unless
-  each one is there. Running an image built this way needs no Nix.
+  each one is there. Running an image built this way needs no Nix. The commands
+  use Nix flakes. If Nix says that the feature ``nix-command`` or ``flakes`` is
+  disabled, add the line ``experimental-features = nix-command flakes`` to
+  ``~/.config/nix/nix.conf``. Your user has to be allowed to use one more binary
+  cache; see `Build the image`_.
 - **git** and **python3**, for the clone and the build scripts.
 - **The staged sources.** A checkout of each sibling repository that
   ``staging.pin`` lists, holding the commit it pins and any extra commit it
@@ -64,6 +71,36 @@ Prerequisites
 Build the image
 ---------------
 
+.. _librelane_source:
+
+Two steps come first. The ``flake.lock`` of |release-tag| records LibreLane's
+source without two empty folders that its download contains, so ``nix build``
+stops there with ``mismatch in field 'narHash'``. Add the source to Nix's store
+once, as the lock records it. In an empty folder, not in the clone:
+
+.. literalinclude:: /install/_recipe/librelane-source.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
+
+The last command prints
+``/nix/store/k817lzgy51jdkr61nfr8cjk12s98m6js-source``. If it prints another
+path, the source is not the one the lock names, and the build stops again. You
+can delete the folder afterwards.
+
+.. _nix_binary_cache:
+
+``nix build`` needs the binary cache of the FOSSi Foundation, which
+``flake.nix`` names. OpenROAD comes from it, and so does a plug-in of LibreLane
+that Nix can no longer check against its pinned hash. Nix takes that setting
+from a flake only for a trusted user; for any other user it prints ``ignoring
+untrusted flake configuration setting``, and the build stops with ``hash
+mismatch`` at ``yosys-slang``. An administrator adds these two lines to
+``/etc/nix/nix.conf`` and restarts the Nix daemon:
+
+.. literalinclude:: /install/_recipe/nix.conf
+    :language: ini
+    :start-after: SPDX-License-Identifier
+
 The ADK-Tools README, section Build, gives the sequence, up to reading the ID
 of the image you built:
 
@@ -77,8 +114,7 @@ without ``--recurse-submodules`` cannot build; ``git submodule update --init
 missing sibling checkout or die record in seconds. ``nix build`` realises the
 pinned Nix packages in the host's store; run it once at the commit you build and
 keep the ``result`` links it leaves, which protect those paths from garbage
-collection. Most come from the binary cache; the Verilog-AMS shell, Xschem and
-the mixed-signal Icarus build locally.
+collection.
 
 ``build.sh`` takes an optional tag, two environment variables and two options:
 
@@ -90,10 +126,9 @@ the mixed-signal Icarus build locally.
     Image tag, default ``dev``. The result is ``adk-tools:TAG``.
 
 ``JOBS``
-    Parallel compile jobs for the heavy stages, default 8. Lower it on a small
-    machine, raise it on a large one. The job count keys the heavy layers, so
-    changing it invalidates their cache and forces one full recompile of KiCad
-    and KLayout.
+    Parallel compile jobs for the heavy stages, default 8. Leave it at 8 in this
+    release: ``build.sh`` refuses another number, because the lock files under
+    ``docker/`` are recorded for eight jobs.
 
 ``VERIFY_TAG``
     Tag of the verify-stage image the build leaves beside the runtime image,
