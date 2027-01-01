@@ -157,8 +157,7 @@ Geometry and attachment
         :doc:`/formats/05_pillar_manifest`.
 
     pitch
-        Centre-to-centre distance between adjacent attachment points. KLayout
-        has no native pitch check, so the ADK converts it to a spacing. See
+        Centre-to-centre distance between adjacent attachment points. See
         :doc:`/adk/04_ixn_rules`.
 
     spacing

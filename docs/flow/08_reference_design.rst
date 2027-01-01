@@ -10,8 +10,11 @@ has to pass and its regeneration has to reproduce before an image is accepted.
 It is two dies mounted face down on an IntM4TM2 interposer, attached by two
 *different* interconnect methods, with wire-bond I/O pads at the interposer
 edge. This page walks through it to show what each step of the flow produces on
-a known design. It is not a project to learn the flow on; the example designs
-of :doc:`/examples` are.
+a known design. It is an early example, and a later release will replace it. It
+is not a project to learn the flow on; the example designs of :doc:`/examples`
+are. It tests the tools and is not a working circuit, so do
+not copy its nets: the two divider outputs of ``U1`` are joined on one net, and
+the ground and VCC pads of ``U2`` are not connected.
 
 It ships in the |tools-repo| repository under ``examples/two_die_interposer/``.
 The runtime image does not carry it. Copy it once from your ADK-Tools checkout
@@ -357,7 +360,7 @@ reference <adk_smoke>` says what it checks and how it fails.
 What the committed reports say
 ------------------------------
 
-Two result files are tracked, so you can read the reference design's
+Three result files are tracked, so you can read the reference design's
 verification outcome without running anything.
 
 ``reports/two_die_interposer_cupillar_drc.json`` records the producer-side
@@ -388,6 +391,10 @@ boundary, checked with the assembly-level adapter's numbers, among themselves an
 against each method's pads. ``ASM.g`` reads ``Min. die edge to wire-bond pad
 distance is 200.0 um``, not ``not applicable``: the interposer adapter declares
 wire-bond pads, so the rule ran on them and found none closer than 200 um to a die.
+
+``reports/two_die_interposer_via_check.json`` records what the via check of the
+export covered (:doc:`/flow/05_hyp_to_gds`). Its list ``not_judged`` is empty:
+there is nothing that the check could not judge.
 
 Reproducibility
 ---------------
@@ -432,6 +439,8 @@ What the reference design demonstrates
 What it does not demonstrate
 ----------------------------
 
+- **A working circuit.** The nets connect the two dies to test the tools, not to
+  make them work.
 - **Two different dies.** ``U1`` and ``U2`` are two instances of the same
   layout. Nothing in the flow requires that, but the reference design does not
   exercise a genuinely heterogeneous die set.

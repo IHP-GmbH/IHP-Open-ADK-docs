@@ -88,6 +88,60 @@ any test runs (:ref:`release_known_issues`).
 as an Xschem sheet and reading an edited sheet back. To edit a system's
 connections in Xschem or Qucs-S, see :doc:`/edit_connections`.
 
+.. _cosim_links_from_rtl:
+
+Compare the links with your simulation
+--------------------------------------
+
+The links between the dies stand in two files: in ``system.chiplet``, which the
+interposer is made from, and in the Verilog top you simulate. If two links that go
+the same way, from one die to the other, are exchanged in ``system.chiplet``, the
+layout still matches that file, and no other check of a run finds the mistake.
+
+``links-from-rtl`` runs your Verilog top in Icarus Verilog, looks which die
+inputs follow each die output, and writes the links it finds as
+``links_from_rtl.chiplet`` beside the system file. ``compare-nets`` then compares
+the two files. All Verilog files must lie in the folder of the system file or
+below it:
+
+.. code-block:: bash
+
+    chiplet-cosim links-from-rtl system.chiplet rtl/*.v tb/tb_top.v --top tb_top \
+        --instance U1=u_m --instance U2=u_s --include rtl
+    packaging-flow compare-nets --links-only system.chiplet links_from_rtl.chiplet
+
+``--top`` is the top module of the simulation. Each ``--instance`` gives a die of
+the system file and its instance in that module. ``compare-nets`` names every die
+pad that is joined to another one than in the simulation, and exits 21.
+
+To have each run compare them, name the file under ``flow.packaging_flow`` in
+``system.chiplet``:
+
+.. code-block:: yaml
+
+    links: {reference: links_from_rtl.chiplet}
+
+The step ``links-check`` then compares the links before any die is built. The run
+stops with exit 1 when they differ. Correct the file that is wrong. After a change
+in the Verilog, run ``links-from-rtl`` again: a run refuses the reference when one
+of its Verilog files is missing or has changed. ``packaging-flow validate`` makes
+the same comparison without a run.
+
+What this does not find:
+
+- a mistake that is in both files;
+- a wrong supply, external pad or device on the interposer: only the links
+  between dies are compared;
+- a buffer or a register that your top has between two dies: both count as a
+  wire.
+
+An inverter between two dies shows as a difference: the link is missing in the
+reference.
+
+It reads Verilog only. It refuses a signal port that is two-way or wider than one
+bit, and an output joined to more than one input. ``usage.md`` in the image
+(see `Further reference`_) lists the other limits.
+
 Simulators and models
 ---------------------
 

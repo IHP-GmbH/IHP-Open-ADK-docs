@@ -48,6 +48,9 @@ quote. Never edit the generated files: they are overwritten on every build.
     * - ``gen_adapter_table.py``
       - The shipped interposer and interconnect adapter tables. The interposer
         table lists only the contract inputs each adapter declares.
+    * - ``gen_connection_methods.py``
+      - The tables of connection methods in ``tools/tables/``, one row for each
+        method in the registry of the interconnect PDK.
     * - ``gen_version_matrix.py``
       - ``tools/tables/versions.csv``, the pinned component matrix;
         ``tools/tables/schema_versions.csv``, the format and schema versions;
@@ -98,7 +101,10 @@ quote. Never edit the generated files: they are overwritten on every build.
         names another ADK-Tools commit than ``src/ADK-Tools``. Without a
         clone, as in the public build, it verifies the committed files against
         ``_blocks/SHA256SUMS`` and the pin. ``--pin <rev>`` moves the pin and
-        renders; ``make -C docs check-blocks`` (local) compares the committed
+        renders. ``--folders <rev>`` records the example folders of a commit in
+        ``_blocks/EXAMPLE_FOLDERS``, and every run holds the folders
+        ``examples.rst`` names to that list. It needs no release lock.
+        ``make -C docs check-blocks`` (local) compares the committed
         files with what the pinned commit renders. At a pin move, read again
         the few values the guide still types by hand; a comment at the top of
         ``from_scratch.rst`` names them.
@@ -149,6 +155,12 @@ quote. Never edit the generated files: they are overwritten on every build.
         lists one the catalog does not have. Without a checkout of
         packaging-flow, as in the public build, it holds the page to the
         committed file.
+    * - ``check_review_texts.py``
+      - Nothing. It fails when the review texts file shown on
+        :doc:`/tools/10_packaging_flow` names a text packaging-flow does not
+        have, or a rev other than the text's own, at the commit
+        ``tools/tables/staged_engines.json`` records. Without a checkout of
+        packaging-flow, as in the public build, it checks nothing.
     * - ``check_editorial.py``
       - Nothing. Continuous integration runs it after the build. It fails when
         a published file breaks one of the `Editorial rules`_ below that a

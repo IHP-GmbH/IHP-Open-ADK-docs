@@ -123,15 +123,31 @@ pad opening layer is, a passivation ``aperture`` or a ``conductor``. ``--tier``
 is ``hermetic`` (no tool started), ``smoke`` (stops after the step
 ``--smoke-to`` names, with no die GDS) or ``full`` (RTL to GDS, the default).
 ``build-die`` exits 0 once ``build.json`` is complete, whatever its DRC and LVS
-say: read the record, not the exit code. One check does stop the build, before
-DRC and LVS. When a pad does not reach its core pin through metal, or metal joins
-the pads of two nets, ``build-die`` exits 1 and its LibreLane log names the pad,
-the net and the place.
+say: read the record, not the exit code.
+
+Some faults do stop the build, and ``build-die`` then exits 1. The LibreLane log
+says where.
+
+- A pad does not reach its core pin through metal, or metal joins the pads of two
+  nets.
+- A signal edge is slower, or a load heavier, than the cell library allows. Its
+  delay tables do not hold beyond that. This stops the build after its last step,
+  so DRC and LVS have run by then; the message names the worst pin and the report
+  with the full list. ``MAX_SLEW_VIOLATION_CORNERS`` and
+  ``MAX_CAP_VIOLATION_CORNERS`` choose the timing corners that count; the default
+  is all.
+- Two bump pads, or a bump pad and the seal ring, are too near each other. This
+  stops before LibreLane routes anything.
+- The layout does not open as many pads as the configuration places.
+
+An IHP PDK has two DRC files. The build runs both, and counts their errors apart:
+``klayout_drc`` and ``klayout_drc_extra`` in ``build.json``. Only the second file
+has the latch-up rules and the rules for via arrays and the metal at a via's end.
 
 Inside the image, ``build-die`` runs the LibreLane the image carries, against
-its IHP SG13G2 PDK. A die configured for another PDK finds no such PDK there
-and its build fails; build it where its PDK is installed, and bring the ready
-die in. The image's Magic is older than the PDK's techfiles require, so a
+its IHP SG13G2 PDK unless ``--pdk-root`` names another. The image also holds
+ihp-sg13cmos5l (see below). A die configured for any other PDK needs the root of
+that PDK in ``--pdk-root``. The image's Magic is older than the PDK's techfiles require, so a
 LibreLane ``Classic`` flow fails there at its Magic stream-out. The
 ``Chiplet`` flow runs no Magic step.
 
@@ -151,11 +167,87 @@ In the tools image, LibreLane builds against the SG13G2 PDK that
 command as shown, never with ``export``: KLayout and the assembly DRC read
 ``$PDK_ROOT`` too.
 
+For a die in ihp-sg13cmos5l, set ``PDK: ihp-sg13cmos5l`` in its configuration,
+give ``build-die`` the options ``--technology sg13cmos5l`` and
+``--pdk-root "$ADK_NIX_SG13CMOS5L_PDK"``, and set
+``PDK_ROOT=$ADK_NIX_SG13CMOS5L_PDK`` on ``die-view`` and ``emit-ready-die``.
+
+The image's copy of ihp-sg13cmos5l renames one setting of the PDK, ``PAD_LIBS``, so
+that this LibreLane does not read it. The timing of the PDK's own IO pads is then
+not read, and no path through one of these pads is timed. A clock that enters
+through such a pad reaches no register in LibreLane's timing reports, also when you
+define it on the pad's core-side pin. The reports then show no violation, because
+they hold no path.
+
+For a die with these pads, name one of their timing files in ``EXTRA_LIBS``.
+LibreLane then reads that one file for every timing corner, so the pads have the
+right timing in one corner only. Define the clock on the port, as for any other die.
+
+For a die in GF180MCU, set ``PDK: gf180mcuD`` in its configuration, and give
+``build-die`` the options ``--technology gf180mcu`` and
+``--pdk-root "$GF180MCU_PDK_ROOT"``. With ``--ready-out`` it writes the ready die
+in the same call. Otherwise set ``PDK_ROOT=$GF180MCU_PDK_ROOT`` on ``die-view``
+and ``emit-ready-die``.
+
+.. _gf180_pin_names:
+
+The PDK's LVS rule file for GF180MCU does not compare the names of the die's pins.
+If two signals are exchanged between the core's netlist and its layout, the LVS can
+still end with "Netlists match". To compare the names yourself, save this as
+``pin_names.py``. It reads the report of the LVS:
+
+.. code-block:: python
+
+    import sys
+    import klayout.db as db
+
+    report = db.LayoutVsSchematic()
+    report.read(sys.argv[1])
+    top = next(report.netlist().each_circuit_top_down()).name
+    pairs = [c for c in report.xref().each_circuit_pair() if c.first() and c.first().name == top]
+    name = lambda pin: pin.name() if pin else "none"
+    pins = [(name(p.first()), name(p.second())) for c in pairs for p in report.xref().each_pin_pair(c)]
+    wrong = [p for p in pins if p[0].upper() != p[1].upper()]
+    for layout, netlist in wrong:
+        print(f"{layout} in the layout is {netlist} in the netlist")
+    print(f"{top}: {len(pins) - len(wrong)} of {len(pins)} pins have the same name on both sides")
+    sys.exit(bool(wrong) or not pins)
+
+Run it on the report in the run folder of the die build. In the container:
+
+.. code-block:: bash
+
+    /opt/adk-tools/venv/bin/python3 pin_names.py \
+        <run folder>/*-chipletflow-bondpadlvs/reports/lvs.klayout.lvsdb
+
+It prints each pin whose name differs, and then exits 1. It also exits 1, with
+``0 of 0 pins``, when the LVS found no match. If a name differs, correct the core's
+netlist or layout and build the die again.
+
 ``die-view`` reads the run and binds the die's pads to its GDS. A run the
 configuration did not build is refused. ``emit-ready-die`` writes the four
 files, has the strict reader admit the contract again, and prints the digests
 of what it wrote. A refusal exits 1 and leaves no directory, except a contract
 the reader would not admit, which is kept as the evidence.
+
+Loads, wires and cells on the pads
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Loads.** A load you state for a pad begins at the pad's top surface. The flow
+adds the pad's own metal. It does not add the metal fill under the pad: add that
+part to your load yourself (:ref:`release_known_issues`).
+
+**Wires you draw.** ``CHIPLET_WIRES_DEF`` in the die's ``config.yaml`` names a DEF
+file with wires of nets that have a pad, for example a wide signal wire. Draw a
+signal net whole, from its pad to every pin: the routers leave it alone and do not
+finish it. Supply wires are added to the generated grid.
+
+**Cells on a pad's net,** such as a protection diode, are placed by you and listed
+in ``interface.py`` as ``NET_CELLS``. The flow does not wire the supply pins of such
+a cell: you draw those wires too. It does not check what the cell does.
+
+The die flow's ``docs/commands.md`` describes the settings and their limits. In the
+image it is under ``chiplet-flow`` in the staged sources.
 
 Dies the die flow did not build
 -------------------------------
@@ -225,17 +317,16 @@ What a ready die records
 ------------------------
 
 The build record carries the checks read from the LibreLane run that built the
-die: the error counts of the DRC, density and antenna decks with the digest of
-the layout each read, the LVS verdict as the build recorded it, and an XOR of
+die: the error counts of both DRC files, the density and the antenna decks with
+the digest of the layout each read, the LVS verdict as the build recorded it, and an XOR of
 the die view against the layout. A check that does not hold reads ``fail``, and
 one the run holds no evidence for is left out for admission to read as a gap.
 The record's status is ``built-not-qualified``. The record names the PDK
 revision the build resolved. None of this qualifies the die: the record is a
 quote of what the build said, bound to the bytes it said it about. At a die's
 checkpoint packaging-flow takes the LVS result from this record. It runs the
-die's DRC itself where it has a deck for the die's process, IHP SG13G2 in this
-release, and otherwise takes
-that result from the record too.
+die's DRC itself for ihp-sg13g2, ihp-sg13cmos5l and gf180mcuD, and for a die of
+another PDK it takes that result from the record too.
 
 Runs belong to packaging-flow
 -----------------------------

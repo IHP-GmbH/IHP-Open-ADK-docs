@@ -11,24 +11,35 @@ All examples of a checkout run in the one image its ``release-lock.json``
 names. :doc:`/install/00_release` gets you that image. The repository is not
 public yet.
 
+Each example answers one question. Start with the first one.
+
 .. list-table:: Where to start
     :header-rows: 1
     :widths: 55 45
 
-    * - You want to
-      - Open
-    * - see a whole run on the smallest system
+    * - Your question
+      - Example
+    * - What is the shortest way to a checked layout?
       - ``typical_01_two_die_minimal``
-    * - start from a schematic
-      - ``typical_03_from_schematic``
-    * - bring a die that this flow did not build
-      - ``typical_04_pll_and_processor`` or ``typical_05_comparator``
-    * - build a die from its RTL in the run
-      - ``driver_from_rtl_echo_gf180``
-    * - work from VS Code
-      - ``two_die_echo_shifted_gf180``, page ``AUTOMATION.md``
-    * - simulate a Verilog die together with a SPICE die
+    * - Do my two dies understand each other?
       - ``mixed_01_verilog_and_spice``
+    * - How wide must the supply wires be?
+      - ``typical_02_die_with_power``
+    * - Can I start from a schematic?
+      - ``typical_03_from_schematic``
+    * - Can I use dies from somebody else?
+      - ``typical_04_pll_and_processor``
+    * - My analog block is ready and its neighbour is not. What now?
+      - ``typical_05_comparator``
+    * - What do I review at each checkpoint?
+      - ``two_die_echo_shifted_gf180``
+    * - I have the RTL of one die. Can the run build it?
+      - ``driver_from_rtl_echo_gf180``
+
+To work from VS Code, open the page ``AUTOMATION.md`` of one of the last two.
+
+What a run does
+---------------
 
 A layout example is only input for the engines. packaging-flow reads the system
 file and drives the run. It calls the other engines along the way, among them
@@ -69,8 +80,9 @@ It stands in for a die that is not designed yet.
       - Two pad frames, four signals between them and two supply rails. The
         flow chooses the size of the interposer and the place of the dies.
     * - ``typical_02_die_with_power``
-      - A designed die and a pad frame. Each rail states its current, and the
-        run sizes the wires of the rail from it.
+      - A designed die and a pad frame. Each rail states its current. The run
+        sizes the wires of the rail from it and checks how much voltage they
+        lose.
     * - ``typical_03_from_schematic``
       - The system of the first one, drawn on a KiCad sheet and read into the
         system file.

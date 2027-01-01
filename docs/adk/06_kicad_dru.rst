@@ -302,7 +302,7 @@ Files
     * - ``config/rule_params.json``
       - ``ASM_*`` defaults, shared with the KLayout deck.
     * - ``config/interconnect.json``
-      - ``IXN_*`` defaults. Read on every run and forwarded to the renderer so
+      - The ``IXN_*`` keys. Read on every run and forwarded to the renderer so
         the signature stays append-only, but the template emits no ``IXN``
         constraint: no interconnect value ever appears in the output. Only the
         adapter name does, as the provenance comment.

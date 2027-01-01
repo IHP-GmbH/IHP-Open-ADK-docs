@@ -186,7 +186,8 @@ were listed:
 The command prints the changed lines of the file and ends with ``wrote``. To
 compare the nets with your copy, run
 ``packaging-flow compare-nets system.chiplet <copy>``: it names each net that
-differs.
+differs. It refuses a file whose dies are not placed yet. For such a file, use the
+list above.
 
 After a KiCad sheet, the command also keeps ``system.connectivity.json`` beside
 the file and may warn that the run draws its board without this sheet. To have
@@ -247,6 +248,8 @@ die symbol or an added file is refused all the same.
 Next
 ----
 
-Go on with ``validate`` and a new run, from step 3 of :doc:`from_scratch`. How
+Go on with ``validate`` and a new run, from step 3 of :doc:`from_scratch`. If you
+simulate the dies together in Verilog, compare the new links with that simulation
+first (:ref:`cosim_links_from_rtl`). How
 the commands recognise a sheet and what a connections file holds is on
 :doc:`/formats/10_sheet_connections`.

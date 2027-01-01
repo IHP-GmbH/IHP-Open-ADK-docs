@@ -101,10 +101,10 @@ def strip_prefix(rule_id, description):
 def clean_description(rule_id, description, values):
     """Resolve the Ruby interpolations in a rule message.
 
-    For assembly-global rules the interpolated number is the shipped default,
-    so substituting it is accurate. For per-method rules the number comes from
-    the interconnect methods manifest at run time, and printing the adapter
-    default there would be wrong, so those are rendered as a placeholder.
+    For the ASM rules the interpolated number is the shipped default, so
+    substituting it is accurate. An IXN rule has no default: its number comes
+    from the interconnect adapter or from the methods manifest at run time, so
+    those are rendered as a placeholder.
     """
     per_method = "<" in rule_id
     description = description.replace("#{mid}", "the method")
@@ -122,6 +122,9 @@ def clean_description(rule_id, description, values):
         # Swallow the trailing unit too: the placeholder text already reads as
         # a quantity, so "is <placeholder> um" would be ungrammatical.
         description = re.sub(r"#\{[^}]*\}(\s*um2?)?", replacement, description)
+    elif rule_id.startswith("IXN."):
+        description = re.sub(
+            r"#\{[^}]*\}(\s*um2?)?", "the value the adapter sets", description)
     else:
         for name, value in values.items():
             description = description.replace("#{%s}" % name, fmt(value))
@@ -139,19 +142,17 @@ def clean_description(rule_id, description, values):
 def parse_deck(path, values):
     """Return {rule_id: description} for every output() call in a rule deck."""
     text = read_text(path)
-    messages = {}
-    for m in MESSAGE_ASSIGNMENT.finditer(text):
-        messages.setdefault(m.group("var"), set()).add(m.group("desc"))
+    assignments = list(MESSAGE_ASSIGNMENT.finditer(text))
     outputs = [(m.group("rid"), m.group("desc")) for m in OUTPUT_CALL.finditer(text)]
     for match in OUTPUT_VARIABLE.finditer(text):
-        if match.group("var") not in messages:
-            fail("{} outputs {} under {}, which is never assigned a message".format(
+        # A deck may give one variable a new message for each group of rules, so
+        # the message of an output is the last one assigned above it.
+        above = [m.group("desc") for m in assignments
+                 if m.group("var") == match.group("var") and m.start() < match.start()]
+        if not above:
+            fail("{} outputs {} under {}, which is assigned no message above it".format(
                 path, match.group("rid"), match.group("var")))
-        assigned = messages[match.group("var")]
-        if len(assigned) != 1:
-            fail("{} assigns {} more than one message: {}".format(
-                path, match.group("var"), sorted(assigned)))
-        outputs.append((match.group("rid"), next(iter(assigned))))
+        outputs.append((match.group("rid"), above[-1]))
     found = {}
     for raw_id, raw_description in outputs:
         rule_id = normalise(raw_id)
@@ -191,25 +192,16 @@ def main():
     interconnect = read_json(os.path.join(ADK, "config", "interconnect.json"))
 
     asm_values = rule_params["rules"]
-    ixn_values = interconnect["rules"]
+    ixn_meanings = interconnect["rule_descriptions"]
 
     # The deck interpolates local Ruby variables into its messages, not the
     # registry key names, so map both spellings to the shipped default.
     asm_interp = dict(asm_values)
     asm_interp.update({key.lower() + "_value": value for key, value in asm_values.items()})
-    ixn_interp = dict(ixn_values)
-    ixn_interp.update(
-        {
-            "ixn_b_value": ixn_values["IXN_spacing"],
-            "ixn_pitch_value": ixn_values["IXN_pitch"],
-            "ixn_pad_size": ixn_values["IXN_pad_size"],
-            "ixn_x_value": ixn_values["IXN_spacing"],
-        }
-    )
 
     decks = os.path.join(ADK, "klayout", "drc", "rule_decks")
     asm_found = parse_deck(os.path.join(decks, "8_1_assembly.drc"), asm_interp)
-    ixn_found = parse_deck(os.path.join(decks, "8_2_interconnect.drc"), ixn_interp)
+    ixn_found = parse_deck(os.path.join(decks, "8_2_interconnect.drc"), {})
 
     check_coverage(asm_found, ASM_RULES, "8_1_assembly.drc")
     check_coverage(ixn_found, IXN_RULES, "8_2_interconnect.drc")
@@ -248,7 +240,7 @@ def main():
         elif "<" in rule_id:
             value = "per method"
         else:
-            value = fmt(ixn_values[param])
+            value = "from the adapter"
         ixn_rows.append([rule_id, ixn_found[rule_id], mode, param, value])
     write_csv(os.path.join(DOCS_DIR, "adk", "tables", "ixn_rules.csv"), ixn_rows)
 
@@ -264,11 +256,12 @@ def main():
         )
     write_csv(os.path.join(DOCS_DIR, "adk", "tables", "asm_params.csv"), param_rows)
 
-    ixn_param_rows = []
-    for key in ("IXN_spacing", "IXN_pitch", "IXN_pad_size"):
-        ixn_param_rows.append(
-            [key, interconnect["rule_descriptions"][key], fmt(ixn_values[key]), "um"]
-        )
+    # Names and meanings only. The numbers belong to the adapters and are
+    # printed once, by gen_adapter_table.py.
+    for param in sorted({param for param, _, _, _ in IXN_RULES.values() if param}):
+        if param not in ixn_meanings:
+            fail("config/interconnect.json does not describe {}.".format(param))
+    ixn_param_rows = [[key, meaning, "um"] for key, meaning in ixn_meanings.items()]
     write_csv(os.path.join(DOCS_DIR, "adk", "tables", "ixn_params.csv"), ixn_param_rows)
 
     snippet = GENERATED_BANNER.format(script="gen_rule_tables.py")

@@ -79,7 +79,9 @@ Optional sidecars
     ``kicad_pcb_to_iopads.py --export-report`` write it that way),
     ``--cupillar-gds`` to merge pillars generated
     elsewhere, and ``--update-chiplet-file`` to finalise the intermediate
-    ``.chiplet``.
+    ``.chiplet``. ``--cupillar-gds`` does not name a method for a die.
+    ``chiplet-export`` stops when a flip-chip die has an empty ``CONNECTION``
+    field and no method is chosen for all dies with ``--connection``.
 
 Every path argument may use ``${VAR}`` references to the ecosystem discovery
 variables, for example

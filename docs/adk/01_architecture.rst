@@ -144,9 +144,9 @@ on the assembly check, and no ADK rule reads it. See :doc:`/adk/09_registries`.
 Adding an interposer
 --------------------
 
-A new interposer plugs in by adding **one adapter file** under
-``pdk_adapters/interposer/`` and one registry entry that names it. Nothing in
-the rule decks is edited.
+For the assembly DRC, a new interposer plugs in by adding **one adapter file**
+under ``pdk_adapters/interposer/`` and one registry entry that names it. Nothing
+in the rule decks is edited.
 
 Selection happens at run time:
 
@@ -212,9 +212,7 @@ in that order explains most of the contract:
 
 #. Load ``config/layers.json`` and ``config/rule_params.json`` into the locals
    ``adk_layers`` and ``drc_rules``. Both files must exist or the run aborts.
-   ``config/interconnect.json`` is loaded into ``interconnect_rules`` if
-   present, and tolerated if absent so that a partial checkout still runs the
-   interposer-only path.
+   ``interconnect_rules`` starts empty: only an interconnect adapter fills it.
 #. Resolve the chiplet boundary source. Unless ``legacy_exchange0`` is set, a
    boundary manifest is mandatory: the wrapper raises if ``-rd manifest=`` is
    missing or the file does not exist, and parses it into ``boundary_manifest``.
@@ -244,7 +242,7 @@ joined with newlines:
                                 marked not applicable
     <interconnect adapter>      only if one was selected; sets interconnect_rules
     <generated validation>      only if one was selected; raises unless every
-                                required IXN_* key is present
+                                required IXN_* key is a number larger than 0
     8_1_assembly.drc            the ASM rules
     8_2_interconnect.drc        only if an interconnect adapter and/or a
                                 per-method file was loaded; the IXN rules
@@ -278,10 +276,9 @@ The required list is a single line in the wrapper:
     required_inputs = ['chiplet_attachment_input']
 
 The interconnect validation is built the same way from
-``['IXN_spacing', 'IXN_pitch', 'IXN_pad_size']``, and checks presence in the
-``interconnect_rules`` dictionary rather than definedness of a local. That
-dictionary is already seeded from ``config/interconnect.json``, so an adapter
-that omits a key inherits the registry default; see :ref:`adk_ixn_fail_loud`.
+``['IXN_spacing', 'IXN_pitch', 'IXN_pad_size']``, and checks the
+``interconnect_rules`` dictionary rather than definedness of a local. No value
+is assumed for a key the adapter leaves out; see :ref:`adk_ixn_fail_loud`.
 
 Cross-tool consistency
 ----------------------
@@ -290,12 +287,11 @@ The KLayout deck and the KiCad DRU generator are separate implementations that
 must agree on what they check. They agree because they read the same registries
 and apply adapter overrides the same way.
 
-``config/rule_params.json`` and ``config/interconnect.json`` are shared. The
-KLayout deck loads them into ``drc_rules`` and ``interconnect_rules``; the KiCad
-generator loads the same defaults and merges the adapter's literal numeric
-overrides, read by the ADK's own parser, which refuses any form it cannot
-read, but only when invoked with the matching adapter flag, so without the
-flag you get the registry defaults rather than the adapter's view.
+``config/rule_params.json`` is shared. The KLayout deck loads it into
+``drc_rules``; the KiCad generator loads the same defaults and merges the
+adapter's literal numeric overrides, read by the ADK's own parser, which refuses
+any form it cannot read, but only when invoked with the matching adapter flag,
+so without the flag you get the registry defaults rather than the adapter's view.
 :doc:`/adk/06_kicad_dru` gives the merge grammar and its consequences.
 
 The agreement covers the one ``ASM`` parameter both tools consume, ``ASM_b``.

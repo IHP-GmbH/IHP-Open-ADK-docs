@@ -144,11 +144,9 @@ Flags in detail
     An explicit report path, overriding the default naming. Useful when a CI job
     wants a fixed filename to publish.
 
-``--threads``
-    Threads per KLayout invocation. Default 4.
-
-``--run_mode``
-    ``tiling`` (default), ``deep`` or ``flat``. See below.
+``--threads`` and ``--run_mode``
+    Accepted, and change nothing: the assembly deck always runs flat and on one
+    thread.
 
 ``--manifest``
     An explicit boundary manifest, overriding auto-discovery.
@@ -228,29 +226,6 @@ per-die instance names for a method to refer to.
     might legitimately contain, is ignored in manifest mode. That aliasing
     hazard is precisely why the boundary left the fabrication namespace.
 
-Run modes
----------
-
-``--run_mode`` selects how KLayout evaluates the deck.
-
-``tiling`` (default)
-    Splits the layout into tiles and evaluates them in parallel, honouring
-    ``--threads``. The right default for a full assembly: assembly geometry is
-    spread over a large area with modest hierarchy, which is the case tiling
-    handles best.
-
-``deep``
-    Hierarchical evaluation. Exploits repetition rather than area, so it is
-    worth trying on an assembly with many identical dies.
-
-``flat``
-    Flattens everything first. The slowest and most memory-hungry option, and
-    the one whose result is the easiest to reason about. Use it to rule out a
-    mode-dependent artefact when a violation looks suspicious.
-
-All three check the same rules with the same numbers. If two modes disagree on
-the same layout, that is a bug worth reporting, not a tuning choice.
-
 What lands in the run directory
 -------------------------------
 
@@ -279,6 +254,10 @@ The report
 The report is always written, including on a clean run, where it contains zero
 items. The runner treats a missing report as a failure of the run rather than as
 a pass.
+
+The report names the limits it checked, also when it is clean, and a marker can
+show a limit by its length. If you may not pass on your adapter's numbers, share
+neither the report nor the marker positions.
 
 Reading the report in KLayout
 -----------------------------
@@ -451,12 +430,25 @@ to their identifying phrase.
     ``config/rule_params.json`` predates ASM.g. Use the ADK's own file, or add
     the key.
 
-``Interconnect adapter (<path>) must set interconnect_rules['IXN_pitch'].``
+``Interposer adapter "<path>" sets drc_rules['ASM_B'], which is not a rule value of this check. ...``
+    The name is misspelled or belongs to no rule. The message lists the names
+    the check has. Upper and lower case count: it is ``ASM_b``.
+
+``Interposer adapter "<path>" sets ASM_b to <value>. ...``
+    The value is not a number, or it is negative.
+
+``Interconnect adapter "<path>" sets interconnect_rules['IXN_Spacing'], which is not a rule value of this check. ...``
+    The name is misspelled or belongs to no rule. The message lists the three
+    names the check has. Upper and lower case count: it is ``IXN_spacing``.
+
+``Interconnect adapter "<path>" does not set IXN_spacing, IXN_pitch. ...``
     An interconnect adapter is a parameter pack and must set all three of
-    ``IXN_spacing``, ``IXN_pitch`` and ``IXN_pad_size``. The message names the
-    one that is missing. It appears only when ``config/interconnect.json`` is
-    absent or lacks that key; otherwise a key the adapter omits takes the
-    registry default and nothing is reported (see :ref:`adk_ixn_fail_loud`).
+    ``IXN_spacing``, ``IXN_pitch`` and ``IXN_pad_size``. The message names every
+    one that is missing. Add a line for each, with the value of your process
+    (see :ref:`adk_ixn_fail_loud`).
+
+``Interconnect adapter "<path>" sets IXN_spacing to <value>. ...``
+    The key is there, but its value is not a number larger than 0.
 
 ``Interconnect methods entry '<id>' missing '<key>'``
     A method in the sidecar lacks one of ``IXN_spacing``, ``IXN_pitch``,
@@ -470,8 +462,7 @@ to their identifying phrase.
     pads than you think. See :doc:`/adk/04_ixn_rules`.
 
 ``Interconnect method '<id>': IXN_pitch (...) must exceed IXN_pad_size (...)``
-    The pitch-to-spacing conversion would produce a zero or negative spacing,
-    that is, a check that can never fail. Fix the numbers in the methods file or
+    Openings at such a pitch would touch. Fix the numbers in the methods file or
     the adapter.
 
 ``ADK DRC engine failure: the deck exited <n> before a verdict``

@@ -163,8 +163,9 @@ and KLayout, both of which already solve hard problems well. The work is in the
 gaps between them, not in replacing them.
 
 **Keep the assembly rules independent of any substrate.** The rules speak in
-abstract inputs, and a small adapter file maps those to one PDK's layers. Adding
-an interposer means adding one file, not editing the rules. See
+abstract inputs, and a small adapter file maps those to one PDK's layers. For
+these rules, adding an interposer means adding one adapter file, a short script,
+not editing the rules. See
 :doc:`/adk/02_adapter_contract`.
 
 **Publish the interchange format as a specification, not as an implementation

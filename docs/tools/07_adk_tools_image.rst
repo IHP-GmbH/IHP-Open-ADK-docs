@@ -11,8 +11,6 @@ How ADK-Tools is built and pinned
     the examples, so a public reader cannot build the full image until
     they are.
 
-    .. include:: /install/_image_build_stops.inc
-
 ADK-Tools is the distribution channel of the ecosystem: one Docker image that
 carries every tool of the heterogeneous integration flow, compiled and
 pre-wired, callable by name. It is not a codebase. It is a version lockfile
@@ -30,9 +28,7 @@ instructions rather than the design of the image, read
 
     What is checked is the build: ``./build.sh`` runs its verify gate on the
     image it makes. The flow's results are not: no assembly this image
-    exports or checks is qualified, and the path that builds dies from RTL
-    has not run end to end in the image (``docs/E2E_BUILD_VARIANT.md`` in the
-    clone).
+    exports or checks is qualified, and no die it builds is.
 
 The pins
 --------
@@ -98,14 +94,14 @@ records the image carries under ``/opt/adk-tools/die-views``, and
 What the image carries
 ~~~~~~~~~~~~~~~~~~~~~~
 
-The image carries OpenROAD, LibreLane, its interpreter, the SG13G2 PDK and the
-LibreLane launcher in its own ``/nix/store``: the closure
+The image carries OpenROAD, LibreLane, its interpreter, the ihp-sg13g2 and
+ihp-sg13cmos5l PDKs and the LibreLane launcher in its own ``/nix/store``: the closure
 ``nix/host-closure.txt`` lists, each path pinned with its narHash in
 ``nix/host-closure.lock``. ``build.sh`` refuses to pack unless every path is in
 the build host's store with that narHash, and the verify stage recomputes each
 one in the image. The image sets ``OPENROAD``, ``ADK_NIX_LIBRELANE``,
-``ADK_NIX_LIBRELANE_PYTHON``, ``ADK_NIX_SG13G2_PDK`` and the launcher pair in
-its environment, and carries the ``org.ihp.adk-tools.nix-closure-inside``
+``ADK_NIX_LIBRELANE_PYTHON``, ``ADK_NIX_SG13G2_PDK``,
+``ADK_NIX_SG13CMOS5L_PDK`` and the launcher pair in its environment, and carries the ``org.ihp.adk-tools.nix-closure-inside``
 label, the lock's sha256. How ``run.sh`` launches such an image, and an older
 one without the label, is on :ref:`container_nix_closure`.
 
@@ -194,11 +190,15 @@ The remaining reproducibility-relevant pins live as build arguments in the
         libraries are the compatible set. 3D model packages are deliberately
         not shipped.
     * - ``SG13G2_REF``
-      - IHP-Open-PDK commit the SG13G2 KLayout slice is cut from. The slice
-        also carries ``sg13cmos5l.lyp``, the ihp-sg13cmos5l layer sheet that
-        packaging-flow's technology table names, and ``sg13cmos5l.lyt`` beside
-        it. They are the only ihp-sg13cmos5l files in the image, which carries
-        no ihp-sg13cmos5l PDK.
+      - IHP-Open-PDK commit the SG13G2 KLayout slice is cut from.
+    * - ``SG13CMOS5L_REF``
+      - IHP-Open-PDK commit of the ihp-sg13cmos5l PDK in the image, a pin of its
+        own. Nix builds it, and ``$PDK_ROOT/ihp-sg13cmos5l`` links to it. In two
+        LibreLane settings files the names of some settings are changed to the
+        ones this LibreLane reads. In a third, ``PAD_LIBS`` is renamed so that it
+        is not read. ``adapted-files.json`` in ``$ADK_NIX_SG13CMOS5L_PDK`` lists
+        the three files. The PDK's ngspice models and
+        Xschem symbols are not in the image.
     * - ``PYCELL_API_REF``, ``PYPREPROCESSOR_REF``
       - The two IHP-Open-PDK submodules that the PCell library needs, cloned at
         their gitlink pins.
@@ -467,8 +467,7 @@ out the new one rather than pulling. This is the recipe of the ADK-Tools
 README, with the ``nix build`` step of its build recipe added before
 ``./build.sh``: ``build.sh`` copies OpenROAD, LibreLane and the other Nix
 packages from the host's store, and they have to be realised at the commit you
-build. If :ref:`LibreLane's source <librelane_source>` is not in that store yet,
-add it first.
+build.
 
 .. literalinclude:: /install/_recipe/update.sh
     :language: bash

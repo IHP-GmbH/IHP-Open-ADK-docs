@@ -309,14 +309,21 @@ visible at these scales. Rotations keep four decimal degrees.
 Python surface
 ~~~~~~~~~~~~~~
 
-Both exporters are exposed to Python, because the plugin, not a menu, drives
-the flow. ``pcbnew/python/swig/pcbnew.i`` includes ``export_chiplet.h`` and
+Both exporters are exposed to Python. The plugin does not call them: it has
+writers of its own, and its tests compare the two.
+``pcbnew/python/swig/pcbnew.i`` includes ``export_chiplet.h`` and
 ``export_hyperlynx.h``, making these two functions callable from a script:
 
 .. code-block:: python
 
     ExportBoardToChipletFile(board, output_path)    # -> bool
     ExportBoardToHyperlynxFile(board, output_path)  # -> bool
+
+.. warning::
+   Do not use ``ExportBoardToChipletFile`` in a script of your own. It gives every
+   flip-chip die the method ``cupillar_opt2`` and every interposer the technology
+   ``intm4tm2``, whatever the board says, and prints nothing about it. Use
+   ``chiplet-export``, which reads the ``CONNECTION`` field of each die.
 
 ``pcbnew/python/swig/board_stackup.i`` is a new interface file that exposes
 ``BOARD_STACKUP`` and ``BOARD_STACKUP_ITEM``, so a Python writer can iterate the
@@ -338,9 +345,10 @@ Where the exports live in the UI
 
 This has moved, and older material describes the old arrangement.
 
-- **Chiplet export** has no native menu action. The C++ ``CHIPLET_EXPORTER``
-  is reachable only through ``ExportBoardToChipletFile``, and the plugin at
-  *Tools > External Plugins > Chiplet Export* is its sole entry point. See
+- **Chiplet export** has no native menu action. Use the plugin at
+  *Tools > External Plugins > Chiplet Export*. The C++ ``CHIPLET_EXPORTER`` is
+  reachable only through ``ExportBoardToChipletFile``, which the plugin does not
+  call. See
   :doc:`/tools/02_chiplet_export_plugin` for why. Its headless face is
   ``chiplet-export`` in the tools image.
 - **HyperLynx export** is a native menu action, *File > Export > Hyperlynx...*.

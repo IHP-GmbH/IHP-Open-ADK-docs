@@ -19,9 +19,9 @@ options:
                         Optional interconnect adapter: a registry id (see
                         docs/adapter_contract.md); resolved through the ADK
                         registry only. A path is refused. Adds the bump-to-
-                        bump pitch/spacing axis (IXN rules). Omit for
-                        interposer-only checking (identical to before this
-                        axis existed).
+                        bump pitch/spacing axis (IXN rules). Without it, and
+                        without a per-method file, bump spacing and pitch are
+                        not checked, and the report says so.
   --list-adapters       List the registered adapter ids with their decks and
                         the registry that supplied each, then exit.
   --interconnect-methods INTERCONNECT_METHODS
@@ -36,9 +36,11 @@ options:
   --topcell TOPCELL     Top-level cell name (auto-detected if omitted).
   --run_dir RUN_DIR     Output directory for reports (default: timestamped
                         subdir in cwd).
-  --threads THREADS     Threads per KLayout invocation (default: 4).
+  --threads THREADS     Accepted for older calls. It has no effect: the check
+                        always runs flat.
   --run_mode {tiling,deep,flat}
-                        KLayout execution mode (default: tiling).
+                        Accepted for older calls. It has no effect: the check
+                        always runs flat.
   --report REPORT       Explicit report path (overrides default naming).
   --manifest MANIFEST   Boundary manifest sidecar (<gds-
                         stem>.boundaries.json). Auto-discovered next to --path

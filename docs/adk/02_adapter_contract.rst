@@ -108,6 +108,18 @@ layer expressions in its top-level scope. Today the list has exactly one entry.
 
     chiplet_attachment_input = passiv_pillar.and(dfpad_pillar).join(passiv_sbump.and(dfpad_sbump))
 
+A bare ``polygons(...)`` reads the whole layout, the dies included. If a die may
+draw on the layers your openings use, read them from the interposer alone: take
+the die cells out of the source with ``source.select``, by the names in the
+boundary manifest, as ``klayout/drc/rule_decks/wire_bond_pads.drc`` does.
+Otherwise a die's own pads are checked as attachment points.
+
+The region may be larger than the opening. If an opening has to keep a distance
+to the die's edge, grow it by that distance, and ASM.f reports an opening that
+comes closer. At a slanted die edge this reports slightly too early. The IXN
+checks would then read the grown openings, so declare ``interconnect_region``
+with the drawn ones.
+
 The **KLayout deck validates this, not the runner**. The runner only resolves the
 adapter path and shells out to KLayout. After the adapter source is evaluated,
 the deck raises unless every required input is both ``defined?`` and non-nil,
@@ -161,8 +173,9 @@ An override is the technology's own rule, not a relaxation of the default.
 Both ADK consumers honour it, by different mechanisms: the KLayout deck reads
 the mutated dictionary, and the KiCad DRU generator reads the adapter with the
 ADK's own parser, ``adk_rule_params.py``, which accepts plain literals only and
-refuses anything else. :ref:`The override grammar <adk_override_grammar>` is
-the reference for the accepted form.
+refuses anything else. Both stop at a name that is no rule value of the check.
+:ref:`The override grammar <adk_override_grammar>` is the reference for the
+accepted form.
 
 .. _adk_placement_overrides:
 
@@ -229,6 +242,9 @@ check the same numbers. Pitch is the exception: the interposer DRC deck does
 not emit ``Padc.e`` or ``Padb.e``, so in the two-stage DRC pitch is checked
 only at the assembly stage, by the IXN axis when it is enabled; see
 :ref:`adk_ixn_pitch_as_spacing`.
+For another interposer, the check of the interposer layout does not yet leave
+these rules to the assembly DRC when a method is finer than they allow. See
+:ref:`Known issues <release_known_issues>`.
 ``vendorx_microbump`` is a demonstration adapter for a fictional non-IHP vendor:
 it exists to show that swapping the interconnect axis retightens the checks on
 the *same* interposer geometry without touching the interposer adapter.
@@ -237,10 +253,10 @@ The parameter pack
 ~~~~~~~~~~~~~~~~~~
 
 An interconnect adapter is a **parameter pack**, nothing more. It MUST set these
-three keys on the ``interconnect_rules`` dictionary, whose defaults the deck
-loads from ``config/interconnect.json`` before the adapter runs. Set all three
-explicitly: a key the adapter leaves out takes the registry default and is not
-reported (see :ref:`adk_ixn_fail_loud`).
+three keys on the ``interconnect_rules`` dictionary, each to a number larger
+than 0, and no other key. No value is assumed for a key the adapter leaves out,
+and no line with another name is ignored: the run stops and names it (see
+:ref:`adk_ixn_fail_loud`).
 
 .. list-table::
     :header-rows: 1
@@ -253,8 +269,8 @@ reported (see :ref:`adk_ixn_fail_loud`).
     * - ``IXN_pitch``
       - Minimum centre-to-centre pitch, in micrometres.
     * - ``IXN_pad_size``
-      - Representative pad size, in micrometres, used for the pitch-to-spacing
-        conversion.
+      - Opening of one attachment point, in micrometres. The pitch must be
+        larger than it.
 
 The executable content of ``pdk_adapters/interconnect/ihp_cupillar.drc``,
 below its header comment, is:
@@ -263,11 +279,9 @@ below its header comment, is:
     :language: ruby
     :start-at: interconnect_rules['IXN_spacing']
 
-The deck enforces ``IXN_pitch > IXN_pad_size`` at rule time, because the pitch
-check is implemented as a spacing of ``pitch - pad_size``: KLayout has no
-native pitch check, so a pitch that does not exceed the pad size would produce
-a non-positive spacing and a meaningless rule.
-:doc:`/adk/04_ixn_rules` explains that conversion and its conservatism.
+The deck stops if ``IXN_pitch`` is not larger than ``IXN_pad_size``, because
+openings at such a pitch would touch. The pitch itself is measured between the
+centres of the drawn openings (:ref:`adk_ixn_pitch_as_spacing`).
 
 Optional region narrowing
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -416,7 +430,8 @@ the contract cares only that ``chiplet_attachment_input`` ends up defined and
 non-nil, and that ``wire_bond_pad_input``, when present, is a lambda that
 returns a layer.
 
-To support a new interposer, a vendor must produce exactly this:
+To support a new interposer in the assembly DRC, a vendor must produce exactly
+this:
 
 #. **One file**, ``pdk_adapters/interposer/<name>.drc``, and a registry entry
    for ``<name>``: in ``adk_registry.builtin.json`` when it ships with the ADK,
@@ -434,8 +449,9 @@ To support a new interposer, a vendor must produce exactly this:
    genuinely demands different assembly numbers than the registry defaults.
    Write them as plain literals so the KiCad generator sees them too.
 
-Nothing else. No change to any rule deck, to the parameter registries or to the
-runner. Verify the result by running the assembly DRC on a known-good and a
+The assembly DRC needs nothing else: no change to a rule deck of the ADK, to the
+parameter registries or to the runner. The other steps of the flow need the
+technology's own package (:doc:`/formats/00_shared_data`). Verify the result by running the assembly DRC on a known-good and a
 known-bad layout for that substrate: see :doc:`/adk/05_run_drc`. The two axes are
 independent, so an interposer adapter can be validated on its own before any
 interconnect adapter exists for that substrate.

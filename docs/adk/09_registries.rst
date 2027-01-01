@@ -81,23 +81,20 @@ during a transform, not to express a real minimum die size.
 config/interconnect.json
 ------------------------
 
-The interconnect-axis parameter registry: the numbers the ``IXN`` rules use when
-no adapter overrides them.
+The names and meanings of the interconnect-axis parameters. No check takes a
+number from this file: the numbers come from the interconnect adapter you
+select. :doc:`/adk/02_adapter_contract` lists those of the shipped adapters.
 
-**Consumers.** ``klayout/drc/adk_assembly.drc`` loads it into
-``interconnect_rules`` when the file exists, and tolerates its absence so that a
-partial checkout still runs the interposer-only path.
-``rule_decks/8_2_interconnect.drc`` reads the dictionary, but only when the
-interconnect axis is active at all. ``generate_assembly_dru.py`` also loads it,
-for the documented render signature, but the KiCad template emits no ``IXN``
+**Consumers.** ``generate_assembly_dru.py`` loads it for the documented render
+signature, but the KiCad template emits no ``IXN``
 constraint: the interconnect checks are post-layout geometry checks with no
 KiCad equivalent, so only the adapter name reaches the generated file, as a
 provenance comment.
 
 .. csv-table:: Interconnect rule parameters
     :file: tables/ixn_params.csv
-    :header: "Key", "Meaning", "Default", "Unit"
-    :widths: 14 58 14 14
+    :header: "Key", "Meaning", "Unit"
+    :widths: 18 68 14
     :class: adk-rule-table
     :align: left
 
@@ -113,8 +110,7 @@ checked instead.
 Designs using the larger Cu-pillar options are checked against this conservative
 floor, exactly as they are at the interposer stage. Option-specific adapters are
 trivial copies with that option's values from the same table, and can be added
-when a design needs option-specific checking. :doc:`/adk/04_ixn_rules` describes
-how the pitch value becomes a spacing check.
+when a design needs option-specific checking.
 
 config/layers.json
 ------------------

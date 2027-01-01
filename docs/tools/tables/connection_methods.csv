@@ -1,0 +1,5 @@
+"``cupillar_opt1``","``CuPillar`` 500/35, ``SnAgCap`` 501/35","44","yes","``sg13g2``, ``sg13cmos5l``"
+"``cupillar_opt2``","``CuPillar`` 500/35, ``SnAgCap`` 501/35","49","yes (default)","``sg13g2``, ``sg13cmos5l``"
+"``cupillar_opt3``","``CuPillar`` 500/35, ``SnAgCap`` 501/35","54","yes","``sg13g2``, ``sg13cmos5l``"
+"``sbump_sac305``","``SolderBall`` 502/36","80","yes","``sg13g2``, ``sg13cmos5l``"
+"``vendorx_microbump``","``VendorXBumpCu`` 510/35, ``VendorXBumpCap`` 511/35","40","no","none stated"

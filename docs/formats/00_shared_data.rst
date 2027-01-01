@@ -29,10 +29,11 @@ Why the data is not in one place
 The ADK keeps only its own assembly rules. Each PDK publishes its own data
 with its own release: the interposer PDK its stack, rule values, layer sheet
 and routing descriptors, the interconnect PDK its methods. A new technology
-therefore brings its own package, and the ADK does not change for it. Every
-datum has exactly one owner. Where another repository holds a copy, the last
-table says what holds the copy to the owner's file, and says so when nothing
-does.
+therefore brings its own package, and the ADK's rules do not change for it. A
+technology is not data alone: its rule decks, and its adapter for the assembly
+DRC, are scripts. Every datum has exactly one owner. Where another repository
+holds a copy, the last table says what holds the copy to the owner's file, and
+says so when nothing does.
 
 The ADK's internal registries, read only by the ADK itself, are on
 :doc:`/adk/09_registries`.

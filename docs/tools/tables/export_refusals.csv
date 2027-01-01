@@ -1,4 +1,4 @@
-"``CARRIER_UNSUPPORTED_TECHNOLOGY``","The interposer technology is not intm4tm2, the only carrier technology the export supports."
+"``CARRIER_UNSUPPORTED_TECHNOLOGY``","The interposer technology is not the one of the interposer PDK in use, that PDK does not say which metals and vias to draw, or the export was asked for something it draws on IntM4TM2 only: wire-bond pads, a seal ring, metal fill, no-fill regions, MIM capacitors. Also: the .chiplet names IntM4TM2's assembly check for another carrier, or the design has copper on a layer that is none of the carrier's metals."
 "``PACKAGE_MANIFEST_MISSING``","No manifest at libs.tech/adk/technology.json inside the root."
 "``PACKAGE_MANIFEST_UNREADABLE``","The manifest is not a JSON object."
 "``PACKAGE_MEMBER_ABSENT``","A member the set needs is not declared."

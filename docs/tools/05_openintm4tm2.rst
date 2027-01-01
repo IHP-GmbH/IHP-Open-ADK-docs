@@ -282,7 +282,8 @@ Twenty-two decks are selectable. Twenty-one of them run when you pass no
 
 Other options are ``--topcell`` (auto-detected when omitted), ``--run_dir``
 (default: a timestamped subdirectory), ``--threads`` (per invocation, default 4)
-and ``--run_mode`` (``tiling``, ``deep`` or ``flat``, default ``tiling``).
+and ``--run_mode`` (``tiling``, ``deep`` or ``flat``, default ``tiling``). The
+deck runs flat whatever ``--run_mode`` says.
 ``--mp`` defaults to 1, which is a single KLayout invocation evaluating every
 default deck. Raising it changes the execution strategy as well as the worker
 count: the decks are expanded and run one invocation each, which costs a layout
@@ -724,7 +725,10 @@ In the KiCad flow, ``hyp_to_gds`` uses this same module. It either merges a
 pre-generated GDS passed with ``--cupillar-gds``, or imports ``bump_mirror``
 directly and generates the pillars during export; without a resolvable
 ``INTERPOSER_PDK_ROOT`` it refuses to emit a complete assembly GDS rather than
-emitting one without pillars. See :doc:`/flow/05_hyp_to_gds`.
+emitting one without pillars. ``--cupillar-gds`` does not name a method for a
+die. ``chiplet-export`` stops when a flip-chip die has an empty ``CONNECTION``
+field and no method is chosen for all dies with ``--connection``. See
+:doc:`/flow/05_hyp_to_gds`.
 
 The KiCad side
 --------------
@@ -971,6 +975,9 @@ separately for the tools that need it:
     * - ``libs.tech/parasitics/itf/intm4tm2_typ.itf``
       - RC extraction
       - Typical corner, single stack
+    * - ``libs.tech/parasitics/itf/intm4tm2_max.itf``
+      - RC extraction
+      - The same stack with the largest resistances and permittivities
 
 The carrier thickness in the substrate variants is ``substrate.thickness_um``
 of ``libs.tech/intm4tm2_stack.json``, and the PDK's own tests fail when the
@@ -978,18 +985,15 @@ two disagree. The carrier is high-resistivity silicon, 4000 ohm cm
 (0.025 S/m). For a carrier of another resistivity, change the ``Substrate``
 conductivity in your copy of the XML.
 
-``libs.tech/parasitics/routed_load.py`` reads one route's wires and bumps, as
-interposer-pnr writes them, and gives each named net a capacitance meant to sit
-above what its driver sees on the interposer. Each wire is solved as a 2D
-cross-section at its routed layer and width. The section holds every parallel
-conductor within a fixed distance, and signal neighbours count with a Miller
-factor; both are set in ``routed_load.py``. Pads are solved as top-metal discs,
-and crossings take a grown parallel plate. The solver, ``field2d.py``, is
-first-order finite elements on a tensor grid in plain Python, inside a grounded
-box, so a conductor's own capacitance comes out at or above the open-domain
-value. The dielectric is the stack file's, flat, which puts oxide in every gap
-between top-metal wires and reads their coupling high. Given a load budget and
-the load outside the interposer, it reads each net WITHIN or OVER.
+``libs.tech/parasitics/routed_load.py`` keeps the metal fill away from the wires
+of a design that states ``fill_keepout``. The flow calls it to work out the area
+without fill, and again to check that area in the finished layout. The flow
+accepts ``fill_keepout`` only if the ``external`` block names a profile.
+
+The file also holds an estimate of the capacitance of a wire, for dies on copper
+pillars and a layout without fill near the wire. Fill near the wire adds to that
+load. For a load to design with, use an outside electromagnetic field solver with
+the layer stacks of this kit, and give it the layout as it will be made.
 
 ``libs.tech/parasitics/fill_halo_widths.json`` gives the halo the fill keep-out
 grows around a routed net, one width per fill metal: the widest halo at which

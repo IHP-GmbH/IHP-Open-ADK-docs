@@ -82,7 +82,8 @@ Checking the input
 It prints one line per finding, ``[SEVERITY PFL-xxxx] file:line: message``,
 then a count of the lines that refuse a run, the notes, and the ports no net
 accounts for. It writes a pre-run map to ``.packaging-flow/map.json`` beside
-the file. A refusing line here is one a run would stop on.
+the file. A refusing line here is one a run would stop on. A line that says a
+check did not run is a warning. Correct the reason it names and validate again.
 
 A run
 -----
@@ -109,14 +110,22 @@ the role that admits a die built elsewhere, never a person's name. ``--skip
 CHECK`` leaves a check out, for iteration only: ``verify`` then exits 17 and
 the run is not green.
 
-``--no-review`` runs every stage and every check and passes the four gates
-without stopping. It exits 25 when every check held and 26 when some did not.
+``--route-rounds N`` (1 to 64) sets how many times the detailed router may go
+over the design to remove its rule violations. Without it the router uses its
+own number, 5. A dense design can need more, and takes longer. The run records
+the number and ``resume`` uses it again. Only a technology that routes on two or
+more layers takes this option.
+
+``--no-review`` passes the four gates without stopping. It exits 25 when every
+check held and 26 when some did not or a step was not run.
 Such a run is signed by nobody: it cannot be signed later, verified or sent to
 the fab. To review the design, run it again without ``--no-review``. It does not
 go together with ``--skip``.
 
 The run is a fixed list of stages. The ones you see in ``status`` include
-``spec``, ``elaborate``, ``terminals``, ``admit:<instance>`` (or ``build`` and
+``spec``, ``elaborate``, ``links-check`` (when the file names the links of your
+simulation, :ref:`cosim_links_from_rtl`), ``power-statements`` (when a rail states
+``ir_drop_limit_percent``), ``terminals``, ``admit:<instance>`` (or ``build`` and
 ``emit`` for a die built in the run), ``cosim-select``, ``place-check``,
 ``bumps``, ``route``, ``power-check`` (when a rail states
 ``ir_drop_limit_percent``), ``routed-geometry``, ``net-pins``, ``export``,
@@ -125,10 +134,10 @@ The run is a fixed list of stages. The ones you see in ``status`` include
 ``package-drc`` and ``verdict``, in this order, with a
 ``halt:<gate>`` row at each checkpoint. A design finding before a checkpoint
 does not stop the run: it is recorded on its row, and the run is not green.
-Some failures do stop it at their row, among them: a placement or a bump that is
-refused, a route that leaves a net open or two nets closer than the layer's
+Some failures do stop it at their row, among them: links that differ from those of
+your simulation, a placement or a bump that is refused, a route that leaves a net open or two nets closer than the layer's
 spacing rule (:doc:`/tools/11_interposer_pnr`), a supply rail over its drop
-limit or with no result, a seal ring with something too close to it, and a
+limit, with too much current in a wire or via, or with no result, a seal ring with something too close to it, and a
 metal fill that cannot meet the density rules (see `The layout`_).
 
 Placement works to the registry's ``ASM_b`` and ``ASM_g``, so a run that
@@ -154,6 +163,16 @@ exporter can still leave one beside the draft ``.chiplet``, and the run does
 not record it. Within one run
 ``resume`` checks and draws the board once: it does not take a board edited
 after ``gds`` has run. ``check-board`` does (`Editing the wires of a run`_).
+
+The flow draws the seal ring and the metal fill only on a design that names the
+profile of its wire-bond pads: in the ``external`` block of a
+``system.chiplet``, or as ``io_profile`` in a ``spec.py``. Pads without a profile
+are not enough. Without a profile the run can still end with every check held,
+but its interposer is not finished for fabrication: it has no seal ring and no
+metal fill, and the density rules were not checked. For an interposer in
+IntM4TM2, add the ``external`` block with a profile and the pins and rails on
+each edge. In a ``spec.py``, name the profile in ``io_profile``, and give the
+interposer its ``io_pads`` if it has none yet.
 
 On a design whose ``external`` block names a profile, the ``gds`` row also
 fills the carrier's metals and reads the fill's density report. When the fill
@@ -189,8 +208,9 @@ What you sign at each checkpoint:
 #. **Dies.** You sign that these are the dies you meant to use, on the supplies
    you expect.
 #. **Interposer.** You sign the part that gets fabricated: where the dies sit on
-   it and how its metal is routed. Its bond pads, seal ring and fill are already
-   drawn here.
+   it and how its metal is routed. If the design names the profile of its
+   wire-bond pads, the pads, the seal ring and the metal fill are already drawn
+   here.
    At this release the checklist here also asks whether each die's thickness is
    correct.
 #. **Assembly.** You sign the whole: each die mounted as you meant, and every
@@ -219,8 +239,10 @@ current stated for a supply.
 other results, and ends with the gate's sheet. ``verify-sign`` prints the gate's
 sheet and, at a terminal, asks each checklist item, then for the gate's key,
 your role and your name; a ``no`` signs nothing. A failing check of a kind that
-allows it may be waived there, with a reason. ``resume`` continues the run once
-every gate the halt waits on is signed, and halts at the next one.
+allows it may be waived there, with a reason. The waiver holds for that check
+only. When the check runs again on other inputs, rules or tools and fails, the
+gate asks to be signed again. ``resume`` continues the run once every gate the
+halt waits on is signed, and halts at the next one.
 
 Before it looks at the gate, ``verify-sign`` reads every signature record filed
 under the signatures folder. A record that does not read is refused first,
@@ -357,14 +379,16 @@ A row that is not a ``PASS`` has lines under it that say why and what to do
 next, with the command to use:
 
 - ``MISSING``: the check has not run yet on this design.
-- ``STALE``: the result is from an older design or from other tools, so it no
-  longer counts.
+- ``STALE``: the result is from an older design, from other tools or from a run
+  that needed other checks, so it no longer counts.
 - ``FAIL``: the check found problems. Fix the design and run the flow again,
   or waive each problem when you sign, where the check allows it. A ``FAIL``
   that the die's build record declares cannot be waived: it needs a new die
   build, or a person who accepts the die with it, where that is allowed.
-- ``NOT_DECLARED``: the die's build record does not state this result. A
-  person has to accept the die without it.
+- ``NOT_DECLARED``: the die's build record has no result the flow can count. A
+  person has to accept the die without it. For a die from a partner's package,
+  the sheet repeats what the owner states about DRC and LVS. The flow does not
+  check that statement.
 - ``INCONCLUSIVE``, ``ERROR`` and ``UNRESOLVED``: the check gave no result. A
   gate with one of them cannot be signed.
 - ``SKIPPED``: the run's plan leaves the check out. A gate with a skipped
@@ -386,7 +410,11 @@ with ``--reuse-from``:
 
 .. code-block:: bash
 
-    packaging-flow run system.chiplet --reuse-from runs/<stamp>
+    packaging-flow run system.chiplet --reuse-from "$PWD/runs/<stamp>"
+
+Give the folder as an absolute path, as here. With a relative path this version
+runs every step again and does not say so. The name of a saved state is not a
+path and needs nothing in front of it.
 
 In this version a run can take two kinds of step: the bump step, and each
 die's build. A step is taken when its inputs, tools and settings are the same
@@ -395,7 +423,7 @@ changed. A taken step's results are copied, each checked against the earlier
 run's, and the run records where they came from. Every other step runs.
 
 A run that took a die's build does not claim it built every die: ``verify``
-exits 1 and says which die was taken and from which run. This is not a
+exits 35 and says which die was taken and from which run. This is not a
 failure.
 
 A step runs again when anything it reads has changed, or when ``--rerun
@@ -466,7 +494,7 @@ The file is JSON:
       "texts": [
         {"id": "3.1", "rev": 2,
          "text": "Every net joins the pins in our netlist, no wire swapped."},
-        {"id": "why.2.2", "rev": 2,
+        {"id": "why.2.2", "rev": 3,
          "text": "Our team signs timing and supply drop off separately."},
         {"id": "halt.routed", "rev": 1,
          "text": "the routed interposer waits: {open_command}, then {sign_command}."}
@@ -533,6 +561,10 @@ Editing the texts file ends an unfinished run: ``resume`` refuses it, since its
 inputs are no longer the ones it started with, so start a new run. If several
 projects share the file, this holds for each of them.
 
+``resume`` also refuses a run, with exit 4, when the technology package of the
+interposer changed since the run began: its ``technology.json``, or the KLayout
+layer sheet that file names. The message names the file. Start a new run.
+
 The verdict
 -----------
 
@@ -549,12 +581,13 @@ the files and prints its verdict, the tier, the dies built and admitted, then
 one line per checkpoint. ``verify --json`` carries the verdict as one word, in
 ``verdict``. The verdicts are:
 
-- ``OK``: every check held, and every die was built in this run. It is not a
-  fabrication qualification.
+- ``OK``: every check that ``verify`` makes held, and every die was built in this
+  run. It is not a fabrication qualification.
 - ``not every die was built in this run`` (the word
-  ``NOT_ALL_DIES_BUILT_IN_RUN`` in ``--json``): every check that applies held,
-  but the run placed dies it did not build, so the all-dies-built verdict does
-  not apply. It exits 1 and is not a failed run. It is what a run of ready dies
+  ``NOT_ALL_DIES_BUILT_IN_RUN`` in ``--json``): every check that ``verify`` makes
+  and that applies held, but the run placed dies it did not build, so the
+  all-dies-built verdict does not apply. It exits 35 and is not a failed run. It
+  is what a run of ready dies
   expects: ``mixed_gf180`` expects ``verify: not every die was built in this
   run (tier full; built none; admitted U1, U2)``.
 - ``FAILED``: at least one check did not hold on the files; each reason
@@ -563,6 +596,9 @@ one line per checkpoint. ``verify --json`` carries the verdict as one word, in
   document says nothing about the run. Text ``verify`` prints no verdict then,
   only its one error line on stderr. It exits with the code of the refusal, 7
   for an internal error.
+
+``verify-status`` shows each check whose findings a person accepted at a
+checkpoint.
 
 ``review-levels`` fills ``$RUN/review/`` by checkpoint, ``1-chiplet/<die>/``,
 ``2-interposer/``, ``3-assembly/`` and ``4-external/``, with ``levels.txt``
@@ -585,8 +621,9 @@ result. Anything else is refused. A failed DRC row is refused even when a
 person waived it at its gate. The run's check plan must also require every DRC
 check the flow has, the die DRC among them: one the run's checks section
 removed or replaced, or one that was skipped or informative, is refused as
-``FabDrcNotInPlan``, which names each one. Every shipped template keeps all of
-them. ``fab-file`` is not a fabrication approval.
+``FabDrcNotInPlan``, which names each one. A run whose interposer was not
+compared with the netlist is refused too, as ``FabInterposerNotCompared``. Every
+shipped template keeps all DRC checks. ``fab-file`` is not a fabrication approval.
 
 ``summary $RUN`` prints what the run folder records: the run, its gates, files,
 pictures and steps. The run writes the same text to ``summary.md`` in its
@@ -637,9 +674,10 @@ at the first stage, before anything is built.
 The die's own layout is never composed into the assembly: its layer numbers
 would land on the carrier's layers of the same number and every deck would
 read them. The admit stage writes an abstract instead, from the contract and
-the pin list alone: the outline, and one rectangle and one name per pad
-opening, shifted into a layer window of the run's own (one window per such
-technology, from layer 3000 upwards, recorded on the admit row). Placement,
+the pin list alone: the outline, and each pad opening with its name, shifted
+into a layer window of the run's own (one window per such
+technology, from layer 3000 upwards, recorded on the admit row). It draws
+rectangular and octagonal openings. Placement,
 routing, the exported board and the assembly LVS read that abstract; the
 layout stays an input of the admission and of the run identity only. The
 assembly LVS maps the die on the one pad pair its openings name.
@@ -662,6 +700,8 @@ The refusals you will meet:
   file is read.
 - A method that does not list the technology refuses before any build
   (``DieProcessRefused``).
+- A contract with a round pad opening refuses at the admit stage. The message
+  names the pad and the shapes the run draws.
 - A run can hold at most 29 such technologies, one layer window each.
 
 ``verify-open <run> layout die.layout:<instance>`` opens the admitted die's
@@ -710,6 +750,8 @@ run with devices on the interposer (:ref:`release_known_issues`).
 
 To edit the board before it is checked for the first time, stop the run there
 with ``run --stop-after export``, edit it and ``resume``.
+In a run given a KiCad sheet, use ``--stop-after sheet-review`` instead: after
+``export``, such a run refuses an edited board.
 
 Changing the design
 -------------------
@@ -746,8 +788,7 @@ record them:
   written.
 - ``edit <file.chiplet> --move ID=X,Y[,ROT]`` sets a placed die's position, in
   um in the carrier frame the file states, and optionally its rotation (0, 90,
-  180 or 270). A die at 90, 180 or 270 cannot pass the assembly LVS of this
-  release (:doc:`/tools/09_assembly_lvs`). Repeat ``--move`` for several dies:
+  180 or 270). Repeat ``--move`` for several dies:
   every move is checked together, as ``place`` checks a file, before anything
   is written. On a carrier with no size the dies are shifted together to the
   margins, so their positions relative to each other are the ones you asked
@@ -762,11 +803,16 @@ record them:
   file, prints why each number is what it is and the diff, and keeps its
   decisions under ``edits/<UTC time>/`` beside the file. ``--again`` places
   every die again. When the file names no external profile, ``place`` may turn
-  a die: look at ``rotation`` in the file, and set a turned die back with
-  ``edit --move ID=X,Y,0`` before you start the run. Placement is a proof of
-  concept (see :doc:`/tools/11_interposer_pnr`).
+  a die. With a profile, a die that has a place keeps its ``rotation``, and an
+  open die gets 0 degrees or the turn of such a die; ``--again`` places every die
+  at 0 degrees. To turn a die yourself, use ``edit --move ID=X,Y,R``. Placement is
+  a proof of concept (see :doc:`/tools/11_interposer_pnr`).
 - ``compare-nets <file> <reference>`` compares the nets of two files; it exits
-  0 when they agree and 21 when they differ.
+  0 when they agree and 21 when they differ. ``--connections-only`` leaves out
+  where things are placed and how the dies are attached: use it when a file's
+  dies are not placed yet. ``--links-only`` compares only which die pads are
+  joined to each other, for a reference read from your simulation
+  (:ref:`cosim_links_from_rtl`).
 - ``gds-xor <a.gds> <b.gds>`` says whether two layouts draw the same geometry,
   for example a layout before and after a change. It compares every layer
   either file holds, flattened through the hierarchy, by the XOR of its
@@ -941,12 +987,14 @@ Exit codes are never renumbered:
     * - 25
       - ``run --no-review`` finished, and every check held. Nothing is signed.
     * - 26
-      - ``run --no-review`` finished, and some checks did not hold.
+      - ``run --no-review`` finished, and some checks did not hold or a step was
+        not run.
     * - 27
       - ``summary --check``: ``summary.md`` is missing, was written by an
         earlier version, or a file it was written from has changed.
     * - 28
-      - ``summary --check``: ``summary.md`` was edited.
+      - ``summary --check``: ``summary.md`` was edited, or another version of
+        packaging-flow wrote it.
     * - 29
       - A saved state is not whole.
     * - 30
@@ -962,6 +1010,9 @@ Exit codes are never renumbered:
         written.
     * - 34
       - The carrier devices could not be drawn.
+    * - 35
+      - ``verify``: every check it makes and that applies held, but the run
+        placed dies it did not build.
     * - 130
       - Interrupted.
 

@@ -182,18 +182,22 @@ so pointing the export at a vendor's interconnect PDK or a pinned release needs
 no code change. Changing the interconnect PDK re-reads the connection-stack list
 from that PDK's manifest. See :doc:`/install/03_environment`.
 
-The interposer root is held to IntM4TM2. A tree counts as a carrier root when
-it has ``libs.tech/adk/technology.json``, the carrier technology package
+The interposer root must hold a technology package. A tree counts as a carrier
+root when it has ``libs.tech/adk/technology.json``, the carrier technology package
 manifest; ``libs.tech/klayout`` cannot tell, because every KLayout PDK has it,
 the SG13G2 die PDK included. A set ``INTERPOSER_PDK_ROOT`` (or project text
 variable) without that file is shown in the picker as given, and the run is
 refused with ``PACKAGE_MANIFEST_MISSING``, exit 1. It never falls back to a
-sibling checkout, which would draw with a PDK you did not choose. The
-package's ``id`` must then be ``intm4tm2``: another is refused with
-``CARRIER_UNSUPPORTED_TECHNOLOGY``, exit 1, the id also given to a System
-whose carrier names another technology (below). Point the variable at an
-OpenIntM4TM2 checkout of v2026.11 or later, the first with the manifest, or
-unset it to use the sibling one.
+sibling checkout, which would draw with a PDK you did not choose.
+
+The export draws the interposer that the package describes. For an interposer
+other than IntM4TM2 the metals and vias come from the package's routing file, and
+the landing pads are squares on the top metal. Wire-bond pads, the seal ring,
+metal fill, no-fill regions and MIM capacitors are drawn on IntM4TM2 only; on
+another interposer the export refuses them with
+``CARRIER_UNSUPPORTED_TECHNOLOGY``, exit 1. For IntM4TM2, point the variable at an
+OpenIntM4TM2 checkout of v2026.11 or later, the first with the manifest, or unset
+it to use the sibling one.
 
 Pipeline options
 ~~~~~~~~~~~~~~~~
@@ -499,6 +503,10 @@ mapping of the options is direct:
 ``export_report`` has no runner flag. The writers apply it in steps 5 and 6,
 so the ``io_pads.json`` the worker reads is already in the planner's names.
 
+``--cupillar-gds`` does not name a method for a die. ``chiplet-export`` stops
+when a flip-chip die has an empty ``CONNECTION`` field and no method is chosen
+for all dies with ``--connection`` (*Connection stack* in the dialog).
+
 The two outline flags carry what the step 1 preflight returned, not the raw
 options: a non-empty ``die_outline_layers`` replaces the board's
 ``DIE_OUTLINE_LAYER`` fields wholesale before the preflight checks it, and
@@ -535,6 +543,10 @@ interposer adapter shipped today.
 
     interposer:
       adapter: "intm4tm2"
+
+On another interposer the export refuses a ``.chiplet`` that names ``intm4tm2``
+here. Set the board's text variable ``INTERPOSER_ADAPTER`` to the adapter of that
+interposer.
 
 **Interconnect axis.** ``interconnect.adapter`` becomes
 ``--interconnect-adapter <value>``, and it is emitted **only when the design
@@ -691,10 +703,10 @@ exactly as the dialog's field does (:ref:`chiplet_export_report`):
 
 ``--system-chiplet`` names the System ``.chiplet`` the assembly was built from;
 the interposer and each die take the technology of the System component with
-the same id. The interposer's technology must be ``intm4tm2``: a System whose
-carrier names another technology is refused with
-``CARRIER_UNSUPPORTED_TECHNOLOGY``, exit 1, nothing written. IntM4TM2 is the
-only carrier the export models. ``technologies`` becomes the System's entries
+the same id. The interposer's technology must be the one of the package in
+``INTERPOSER_PDK_ROOT``. Another is refused with
+``CARRIER_UNSUPPORTED_TECHNOLOGY``, exit 1, nothing written.
+``technologies`` becomes the System's entries
 for exactly the ids bound, copied as written, so ``layer_properties`` and
 ``stackup`` paths the System declares reach the exported ``.chiplet``; a
 relative path in either is refused, because it cannot be anchored to the

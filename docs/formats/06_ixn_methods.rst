@@ -139,17 +139,17 @@ in the table below are the schema's; of the numbers, only
        in micrometres.
    * - ``IXN_pad_size``
      - number greater than zero
-     - Representative attachment-pad size in micrometres, used for the
-       pitch-to-spacing conversion.
+     - Opening of one attachment point, in micrometres.
    * - ``dies``
      - array of at least one string
      - Die instance names using this method. Resolved against
        ``boundaries[].instance`` in the boundary manifest.
 
-``IXN_pad_size`` is not a rule of its own: it feeds the pitch-to-spacing
-conversion ``min_space = pitch - pad_size``, and the deck refuses to run a method
-whose ``IXN_pitch`` does not exceed it, because that would produce a zero or
-negative spacing that silently checks nothing.
+``IXN_pad_size`` is not a rule of its own: the deck refuses to run a method whose
+``IXN_pitch`` does not exceed it, because openings at such a pitch would touch.
+The pitch is measured between the centres of the drawn openings
+(:ref:`adk_ixn_pitch_as_spacing`). ``IXN.b`` uses ``IXN_pad_size`` to tell one
+opening from two that touch.
 
 The schema file
 ~~~~~~~~~~~~~~~
@@ -259,19 +259,10 @@ Version policy
 same fail-loud policy as the boundary manifest, and for the same reason: the
 deck JSON-parses the file blind, so a stale or foreign sidecar has to be
 rejected by the runner or not at all. That is all the runner checks. The deck
-then checks that every method entry carries the four keys, that every die in
-``dies`` is a boundary-manifest instance and that ``IXN_pitch`` exceeds
-``IXN_pad_size``, and converts each value with Ruby's ``to_f`` without checking
-it further.
-
-.. warning::
-   Nothing at run time checks that ``IXN_spacing`` is greater than zero. A
-   hand-written or edited sidecar with ``IXN_spacing`` set to ``0``, a
-   negative number, ``null`` or a string that does not read as a number runs a
-   spacing check that can never fail, so that method's
-   ``IXN.b.<method>`` passes on any layout, and its ``IXN.x`` pairs fall back
-   to the other method's spacing. Validate a sidecar you did not get from the
-   exporter against the schema before you pass it.
+then checks that every method entry carries the four keys, that ``IXN_spacing``
+is a number larger than 0, that every die in ``dies`` is a boundary-manifest
+instance and that ``IXN_pitch`` exceeds ``IXN_pad_size``. Validate a sidecar you
+did not get from the exporter against the schema before you pass it.
 
 .. tip::
    If the DRC report suddenly shows ``IXN.b`` instead of ``IXN.b.<method>``, the
@@ -308,6 +299,6 @@ pillar and ``U2`` with a finer-pitch microbump:
       }
     }
 
-See :doc:`/adk/04_ixn_rules` for the rules themselves and their defaults, and
+See :doc:`/adk/04_ixn_rules` for the rules themselves, and
 :doc:`/tools/06_interconnect_pdk` for the method registry this sidecar is
 derived from.

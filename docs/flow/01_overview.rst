@@ -21,8 +21,8 @@ The flow takes three kinds of input:
    interpreted, so a die stripped down to those layers, or a black-boxed one,
    works as well as a full one; the complete assembly GDS places whatever the
    die GDS contains. The dies keep their own PDKs, and the stages on this page
-   never check their internals. A packaging-flow run also runs a die's own DRC
-   deck where it has one.
+   never check their internals. A packaging-flow run also runs the DRC of
+   each die whose PDK it knows (:doc:`/tools/12_chiplet_flow`).
 
 **An interposer technology.**
    A KLayout technology describing the substrate the dies are mounted on:
