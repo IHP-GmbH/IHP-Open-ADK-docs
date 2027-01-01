@@ -183,7 +183,8 @@ and ``unplaced``, exist only in a source document (see `Source documents`_).
     * - ``_metadata``
       - no
       - object
-      - Intermediate-file marker. Canonical files carry none.
+      - Intermediate-file marker, and what a source was taken from. Canonical files
+        carry none.
 
 Key order is not significant: readers are key driven and accept the sections in
 any order. The reference writer emits them in the order ``format_version``,
@@ -545,10 +546,16 @@ The carrier
 
 Elaboration refuses a source whose carrier technology no technology package
 answers for. The finding carries the code ``carrier_unsupported_technology`` and
-its message starts with ``CARRIER_UNSUPPORTED_TECHNOLOGY``. packaging-flow reads
-the package of another carrier from the registry, but this release places dies on
-IntM4TM2 only, so a run on another carrier stops before ``place-check``. The
-KiCad export plugin refuses a system on another carrier with the same id.
+its message starts with ``CARRIER_UNSUPPORTED_TECHNOLOGY``.
+
+packaging-flow reads the package of another carrier from the registry and runs its
+steps on it. Four things work on IntM4TM2 only so far: wire-bond pads, a supply
+mesh, a limit on the supply drop and a zone without metal fill. A run on another
+carrier with a mesh, a limit or such a zone stops before the step that needs it
+(``pdn``, ``power-check`` or ``halo``), with the same id, and names the step. A
+run with wire-bond pads is refused at the start when the package names no layer
+for them, and otherwise in the step ``gds``, where the export refuses them with
+the same id.
 
 The assembly the elaborator writes declares the carrier's mount plane as the
 interposer's ``attachment_surface_z``, with the carrier centred at z 0. No body

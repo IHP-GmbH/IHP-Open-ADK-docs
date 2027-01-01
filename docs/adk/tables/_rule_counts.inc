@@ -3,4 +3,4 @@
 
 .. |asm-rule-count| replace:: 5
 .. |ixn-rule-count| replace:: 9
-.. |adk-config-version| replace:: 0.3.0
+.. |adk-config-version| replace:: 0.3.1

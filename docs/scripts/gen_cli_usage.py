@@ -23,6 +23,7 @@ COMMANDS = {
     "run_drc": os.path.join("klayout", "drc", "run_drc.py"),
     "chiplet2dbx": os.path.join("openroad", "chiplet2dbx.py"),
     "pads_vs_pillars": os.path.join("checks", "pads_vs_pillars.py"),
+    "drawn_pillars_vs_pads": os.path.join("checks", "drawn_pillars_vs_pads.py"),
     "generate_assembly_dru": os.path.join("kicad", "dru", "generate_assembly_dru.py"),
     "assembly_admission": os.path.join("checks", "assembly_admission.py"),
     "derive_attachment_sidecar": os.path.join(

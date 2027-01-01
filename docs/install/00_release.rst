@@ -12,8 +12,6 @@ The preview release
     the examples, so a public reader cannot build the full image until
     they are.
 
-    .. include:: /install/_image_build_stops.inc
-
 The preview release is three things that move together: an ADK-Tools release
 tag, the image you build from it, and an adk-examples checkout.
 No image is published: you build the one you run, and it gets an ID of its
@@ -84,9 +82,8 @@ hour of build.
 2. The image
 ------------
 
-Add :ref:`LibreLane's source <librelane_source>` to Nix's store once and
-:ref:`allow the binary cache <nix_binary_cache>`; without these two steps
-``nix build`` stops in this release. Then build the image as
+:ref:`Allow the binary cache <nix_binary_cache>` once; without it ``nix build``
+stops. Then build the image as
 :doc:`/install/01_container` describes, from ``nix build`` to
 ``./build.sh``, in the clone and with the same ``STAGE_DIE_VIEWS_DIR``. Then
 read the ID of the image you built:
@@ -177,6 +174,30 @@ Results to check again
 - **Dies with several pads on one supply.** v2026.12.1 did not notice when one
   of these pads had no metal connection to the core, because LVS still matches.
   Build such a die again: the new check names a pad that is cut off.
+- **Dies built for an IHP PDK.** v2026.12.1 ran only the first of the PDK's two DRC
+  files. The second has the latch-up rules and rules for vias. It is
+  ``sg13g2_maximal.drc`` or ``sg13cmos5l_maximal.drc`` in the PDK, under
+  ``libs.tech/klayout/tech/drc/rule_decks``. Run it on the finished layout, or
+  build the die again.
+- **ihp-sg13cmos5l dies built in the container.** The images of v2026.11 to
+  v2026.12.1 held an older copy of this PDK. A build without ``--pdk-root`` used
+  it and did not say so. Our page said that such a build fails. Build the die
+  again with the PDK of this release (:doc:`/tools/12_chiplet_flow`).
+- **Dies with slow edges or heavy loads.** v2026.12.1 finished such a build with a
+  warning in the LibreLane log. The timing it reports for these nets does not hold.
+  Look in ``warning.log`` in the run folder for ``Max Slew violations found`` or
+  ``Max Cap violations found``, or build the die again: the build now stops and
+  names the worst pin.
+- **Supply drop limits in** ``system.chiplet``. v2026.12.1 accepted
+  ``ir_drop_limit_percent`` and did not use it. Its known issues said so, the run
+  did not name the limit. Run the system again: the run now checks the drop. It
+  stops at a rail over its limit, and also when something the check needs is
+  missing, such as the current a die draws; it then names what to add.
+- **Supplies with a high current.** v2026.12.1 checked the width of a supply's
+  wires, not the current in its vias, and a wide rail could change layer through a
+  single via. Give the rail an ``ir_drop_limit_percent``, state the current each
+  die draws from it, and run the system again: the run now compares the current of
+  the wires and vias too.
 - **Supply drops from** ``interposer-pnr power-check``. If you gave it a traces
   file that you wrote or changed yourself, with slanted wires in it, the drop
   came out too low, without a message. With a feeding pad of about 2 um it could
@@ -186,6 +207,13 @@ Results to check again
   and v2026.12.1 ended without saying so. The interposer DRC finds such a place,
   and a complete packaging-flow run includes it. If you used the router alone,
   run that check on the layout or route the board again.
+- **I/O pads on another layer than the landing layer.** If your ``.chiplet`` states an
+  I/O pad on a layer other than TopMetal2 on IntM4TM2, v2026.12.1 drew it on TopMetal2
+  and did not say so. The router now refuses it and names the pad.
+- **Routing files given without their package.** If you gave ``--tech`` a routing file
+  of your own while another interposer was configured, v2026.12.1 took the layer
+  heights, KiCad rules or current limits of the configured one and did not say so. The
+  command now stops and names both. Give the package with ``--tech`` and run it again.
 - **Boards with drawings on metal inside a footprint.** A zone, shape or text on
   a metal layer inside a footprint is missing in the layout, and v2026.12.1 did
   not say so. The check of an edited board now refuses it and names the place.
@@ -193,20 +221,140 @@ Results to check again
   the net ``X`` ``inside`` the limit of the wires. That is wrong: the limit is
   about 9.3 ns, not 0.12 ns. The verdict does not depend on it. Do not take a
   delay or the shape of an edge from this example.
+- **Supply meshes.** A mesh of an earlier release has vias under the supply pads,
+  unless its stripes ran beside the openings. Run the system again with the same
+  ``pdn_mesh.json``: the vias are now placed beside the openings, and a stripe
+  that leaves no room for them is refused, with the pad and the place to move it
+  to (:doc:`/from_scratch`).
+- **Interposer pads on no net.** If a pad of the interposer has an empty ``net`` in
+  the ``.chiplet``, ``interposer-pnr route`` of v2026.12.1 could lay a wire of
+  another net across it and end without a finding. Look at the wires near such a
+  pad, or route the board again.
+- **Bump adapters you wrote yourself.** If your adapter left out ``IXN_spacing``,
+  ``IXN_pitch`` or ``IXN_pad_size``, the assembly DRC of v2026.12.1 used the
+  number of IHP's copper pillar in its place, without saying so, and it ignored a
+  line whose name was misspelled. Bumps too close together for your process could
+  then pass. Check that your adapter sets all three, spelled as here, with the
+  values of your process, and run the check again. It now stops when one is
+  missing or a name is misspelled, and names it
+  (:doc:`/adk/02_adapter_contract`).
+- **Interposer adapters with a rule value of their own.** The assembly DRC of
+  v2026.12.1 ignored a line whose name was misspelled, for example
+  ``drc_rules['ASM_B']`` in place of ``ASM_b``, and used the ADK's value. A value
+  that was not a number counted as 0, and the rule then found nothing. Neither
+  was reported. Check the names and the values in your adapter and run the check
+  again. It now stops at both.
+- **Per-method files written by hand.** If ``IXN_spacing`` in such a file was 0,
+  negative, ``null`` or a text, the bumps of that method were not checked for
+  their spacing, without a message. Correct the file and run the check again. It
+  now stops at such a value (:doc:`/formats/06_ixn_methods`).
+- **Dies that touch, and the pitch of the openings.** The assembly DRC passed two
+  dies that share an edge. It also passed openings that touch each other,
+  and bumps closer together than the method's pitch when their openings were
+  smaller than the method states. All three are findings now
+  (:doc:`/adk/03_asm_rules`, :doc:`/adk/04_ixn_rules`). Run it again on such a
+  layout.
+- **Dies with a sharp corner.** Two dies whose outlines have a corner under 90
+  degrees could pass ``ASM.b`` although they come nearer than the limit at that
+  corner. Rectangular dies with a gap between them, turned or not, were found.
+- **Scripts that read the exit code of** ``packaging-flow verify``. A run whose
+  checks all held, but which placed dies it did not build, now exits 35. It was
+  1, the same as a failed check. A script that takes 1 for such a run has to
+  take 35 now.
+- **Fab files written by** ``packaging-flow fab-file``. If you took
+  ``assembly.lvs`` out of the plan or skipped it, v2026.12.1 wrote the file also
+  when the interposer could not be compared with the netlist, and did not say
+  so. Run ``fab-file`` on that run again, with ``--out`` and a new folder: it now
+  refuses when the comparison is missing.
+- **Interposer layouts you checked with a baseline of your own.** If your baseline
+  for ``adk-verify-carrier-drc`` counts a rule that the report did not list,
+  v2026.12.1 called the rule improved and exited 0, although nothing showed that
+  it had run. Run the check again: it now stops and names the rule.
+  ``--update-baseline`` took such a rule out of the file, so compare your baseline
+  with an older copy. A packaging-flow run is not affected: it uses an empty
+  baseline.
+- **Flip-chip dies with an empty CONNECTION field.** If a flip-chip die on your
+  board had no ``CONNECTION`` and the export was given no method for all dies,
+  ``chiplet-export`` of v2026.12.1 left out the landing pads and the bumps of
+  that die and gave it a method and a height in the ``.chiplet`` that nobody
+  chose. It did not say so, and the assembly DRC passed. Look in the interposer
+  layout for the landing pads under every flip-chip die. If they are missing, set
+  ``CONNECTION`` to the die's method and export again. The export now stops at
+  such a die and names it.
+- **DRC of the dies in a packaging-flow run.** On a die of ihp-sg13g2, v2026.12.1
+  ran the main rule file only. On a die of ihp-sg13cmos5l or GF180MCU it ran none
+  and took the result in the die's build record. A die that passed can have
+  findings now. Before you send such a die to fabrication, start a new run with
+  this release.
+- **A die check that stopped.** If the DRC of a die was killed or ran out of
+  memory, v2026.12.1 still let you sign the gate when the die's build record
+  declared no errors. To find such a run, use
+  ``packaging-flow verify-status <run> --verbose`` of the release that made it: it
+  lists the die's DRC with ``ERROR`` beside a declared ``PASS``. Make the run
+  again. A gate now waits until the check ends.
+- **A gate signed with a waiver.** In v2026.12.1 a waiver stayed valid when the
+  same check ran again and failed the same rule, also when it found more places.
+  Look at the findings of such a gate again. A waiver now holds only for the check
+  it was given on.
+- **A run resumed after the interposer PDK changed.** v2026.12.1 went on with the
+  changed technology file, so the later steps could use other settings than the
+  first ones. If you updated the interposer PDK while a run waited for a
+  signature, make that run again. ``resume`` now refuses it.
+- **Assemblies made with the resolved v2 entry.** If the top cell of a die had the
+  same name as the interposer's top cell or as the assembly, the assembly DRC of
+  v2026.11 to v2026.12.1 could pass a wire-bond pad that is too close to a die
+  (``ASM.g``), without a message. If two different dies shared a name, it could
+  report a pad that is not at fault. Run ``resolved_v2_entry.py`` again and then
+  the assembly DRC. No die has to be renamed (:doc:`/adk/11_resolved_v2_entry`).
+- **Bumps checked with** ``pads_vs_pillars.py``. From v2026.07 to v2026.12.1 the
+  script ended with ``PASSED`` and exit code 0 also when it had compared nothing:
+  when no die was given a pad list, or when the pillar manifest belonged to
+  another assembly. Only a warning said so. The command that
+  ``resolved_v2_entry.py`` writes into its manifest gave no pad list (v2026.11 to
+  v2026.12.1), so it compared nothing. If the line with ``PASSED`` says
+  ``0 checked device(s)``, or a warning calls a die ``UNCHECKED``, run the script
+  again with ``--pins`` or ``--gds-pads`` for each die. It now exits 2 when it
+  compared nothing, and names each die it did not compare
+  (:doc:`/adk/08_pads_vs_pillars`).
 
 The flow (packaging-flow)
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Supply drop.** Give a rail a limit with ``ir_drop_limit_percent`` in
-``system.chiplet``, and state the current each die draws from it: ``avg_amps``
-and ``basis``, under ``power`` on the die or in the die's contract. The run then
-checks the drop right after the routing, in the new step ``power-check``. A rail
-over its limit stops the run, and the message names
-the rail, the drop, the limit and the die. The check covers the average current
-of each die and the interposer's metal alone. Bond wires, bumps and the metal
-inside the dies add to the drop, and IHP has not confirmed the resistances for
-the interposer. A wire you move on the board afterwards is not part of the
-check.
+**Every die and every pillar at its place.** The assembly has one more check. It
+compares each die in the finished layout with the place, turn and mirroring in
+your design, and each pillar with the pads of the dies. Before, a die that was
+drawn a little off its place could pass, when it broke no spacing rule and no
+connection. If a die or a pillar is not at its place, the check fails. The check
+does not compare the pads with the connection method: see "A die whose pads do
+not fit its connection method is not found" below.
+
+**Supply drop and current.** Give a rail a limit with ``ir_drop_limit_percent``
+in ``system.chiplet``, and state the current each die draws from it:
+``avg_amps`` and ``basis``, under ``power`` on the die or in the die's contract.
+The run then has two new steps. ``power-statements``, before any die is built,
+names what the check needs and your files do not state yet. The current of a die
+that the run builds itself is asked for just before the routing.
+``power-check``, right after the routing, compares the drop with your limit, and
+the current in the wires and vias of the supplies with the limits in the
+interposer's technology package. Too much of either stops the run, and the
+message names the rail, the place and the limit. A resistor or a coil on the
+interposer that feeds a supply is part of the calculation.
+
+The check covers the average current of each die and the interposer's metal
+alone. Bond wires, bumps and the metal inside the dies add to the drop. The
+resistances and the current limits of IntM4TM2 are the public SG13G2 values.
+They are not confirmed for the interposer yet. A wire you move on the board
+afterwards is not part of the check. No check of the run compares
+the current in the signal wires with a limit.
+
+**Another interposer.** A run can use an interposer other than IntM4TM2, when
+its technology package is in your registry. The technology also has to bring its
+own rule files and its adapter for the assembly check
+(:doc:`/formats/00_shared_data`). Such an interposer gets no wire-bond pads, no
+seal ring and no metal fill from the flow. :doc:`/formats/01_chiplet` names the
+steps that work on IntM4TM2 only. The assembly DRC has no rule that finds a die
+over the edge of the interposer. ``packaging-flow run`` refuses such a die before it
+starts (:ref:`asm_no_edge_rule`).
 
 **A sheet for a file you already have.** ``packaging-flow sheet
 system.chiplet`` draws the KiCad sheet of the file's connections, in a folder
@@ -214,15 +362,54 @@ beside it. Change the connections in KiCad and read them back with
 ``packaging-flow edit system.chiplet --sheet``. The command never replaces
 another sheet (:doc:`/edit_connections`).
 
+**The DRC of the dies.** A run now checks the layout of each die itself, for
+ihp-sg13g2, ihp-sg13cmos5l and gf180mcuD: the main rules, density, antenna and,
+for the two IHP processes, the stricter second file. The recommended rules are
+not run. A die that is only a pad frame, or that is given as a black box, is not
+run through density and antenna, and the sheet says so. The LVS of a die is still
+the result in its build record. The DRC of a large die takes time: in one run of
+the example ``mixed_gf180`` the GF180MCU die took about four hours on two
+processors. It can also need more memory than the container's default: see
+``ADK_MEM_LIMIT`` in :doc:`/install/01_container` before you start such a run.
+
+**Turned dies.** A die turned by 90, 180 or 270 degrees goes through the whole
+flow, also in a design with wire-bond pads. Before, the assembly LVS did not
+compare a design with a turned die, and a design with wire-bond pads was refused.
+A design without a turned die gives the same input to the LVS as before.
+
+**Octagonal and round pad openings.** Before, a die with octagonal or round pad
+openings could stop at the assembly LVS although its pads were right. The LVS now
+looks for the metal inside the opening.
+
+**Links compared with your simulation.** ``chiplet-cosim links-from-rtl`` reads
+the links between the dies from the Verilog top you simulate. A run can compare
+them with ``system.chiplet`` before it builds a die, and stops when they differ.
+No other check of the run finds two exchanged links that go the same way. See
+:ref:`cosim_links_from_rtl`.
+
+**Antenna diodes in a mixed simulation.** When a die in a mixed simulation held an
+antenna diode of the GF180MCU PDK, the run ended without a verdict, although the
+simulation itself was complete. It now gets its verdict. A mixed simulation case
+that was locked with an earlier version is refused. Lock it again with
+``python -m chiplet_cosim.cosim lock`` (:doc:`/tools/14_mixed_simulation`).
+
+**What the verdict says about dies.** When a run placed dies it did not build, its
+verdict names each one, says which checks this run made on it, and what to ask
+its maker for before fabrication.
+
 **Which gates are signed.** The status sheet of a run ends with the gates that
 are signed, those that have to be signed again, and those not signed yet.
 
 **When the metal fill does not close,** the message says what you can change:
-the widths in ``fill_keepout``, or the position of a die.
+the widths in ``fill_keepout``, or the position of a die. Moving or turning a die
+can lead to this stop, because it moves the wires.
 
 **When the router refuses a route,** the message quotes the router's own error,
 with the nets and the place where it names them. Before, it gave only the exit
 code.
+
+**The language of your shell.** A run no longer depends on the language set in
+your shell. Before, the interposer DRC could stop on "invalid multibyte char".
 
 **Newly refused.** ``edit`` stops when you give it an option it has no use for:
 ``--observer`` or ``--observer-python`` with ``--sheet``, and ``--kicad-cli``
@@ -242,6 +429,55 @@ pads are then not checked.
 match the schematic or a pad is cut off, and with 2 when a check gives no
 result. ``chiplet.lvs-result.json`` in the run folder holds what LVS said.
 
+**The ihp-sg13cmos5l PDK is in the image.** The image now holds the parts of this
+PDK that a die build, its DRC and its LVS read, at ``$PDK_ROOT/ihp-sg13cmos5l``
+(:doc:`/tools/12_chiplet_flow`). Before, it held only the layer sheet and the
+KLayout technology file. The PDK's ngspice models are not in it.
+
+**The second DRC file.** A die build runs both DRC files of an IHP PDK.
+
+**Slow edges and heavy loads stop a build.** Before, LibreLane only warned.
+
+**A new stop for GF180MCU dies.** For GF180MCU dies the LVS step now gives the
+antenna diode cell a name of its own in the copies of the CDL files it compares.
+The build stops, names your file and says what to change, when a CDL file of the
+die reads another file (``.INCLUDE``, ``.LIB``), names the antenna diode cell
+anywhere but as the cell of a ``.SUBCKT``, ``.ENDS`` or ``X`` line, has a comment
+on such a line, or has a line that ends in a carriage return alone. Both standard
+cell libraries of the PDK and the GF180MCU dies of the examples hold nothing of
+this.
+
+**Loads on the pads.** A load you state for a die's pad now begins at the pad's
+top surface. If your own ``set_load`` holds the pad's metal too, take that part
+out. Keep the metal fill under the pad in, the flow does not add it.
+
+**Bump pads.** On ihp-sg13g2 the ``Chiplet`` flow now builds dies with the pads for
+solder bumps and for copper pillars (``bondpad_fc80_sg13g2``,
+``bondpad_cp35_sg13g2``). Before, only ``pad-frame`` could place the solder pad
+there. ``pad-frame`` refuses bump pads that are too near each other or the seal
+ring.
+
+For GF180MCU there is a pad for solder bumps, ``bondpad_fc92_gf180mcu``. The PDK
+has no such cell, so the pad is drawn from the public design manual, and the
+PDK's rule file does not check the manual's rules for bump pads. No die with this
+pad has been fabricated. Its layer for the metal under the ball, ``UBMPPeri``, is
+our reading of the manual: the foundry has to confirm it before a die is
+fabricated.
+
+**LVS of ihp-sg13cmos5l dies.** In earlier releases, a die on ihp-sg13cmos5l did
+not count as checked, although its LVS had run, because the rule files of that PDK
+were not on the list of known ones. The files of IHP-Open-PDK commit ``cc9afba5``
+are on it now.
+
+**GF180MCU dies can be built in the container.** In the images of v2026.11 to
+v2026.12.1 such a build stopped before its first step, because the image left out
+files that the PDK's settings name. Our known issue gave another reason. The image
+now has these files, and the LVS of a die built there counts
+(:doc:`/tools/12_chiplet_flow`).
+
+**Wires and cells you place yourself** are described on
+:doc:`/tools/12_chiplet_flow`.
+
 **Antennas of a stock core.** The LEF of a stock core now states the gate areas
 behind its signal pins, so the router can repair antennas there. The wires of a
 die around such a core can differ from those of v2026.12.1.
@@ -258,6 +494,31 @@ place if a gap remains.
 than the 5 times it does by default, up to 64 times. It needs a technology with
 two or more routing layers.
 
+On two or more route layers, a route that asks for more than 5 rounds and names no
+``--timeout`` gets more time in the same measure: 1800 s for 5 rounds, 23040 s for 64.
+
+An I/O pad that the ``.chiplet`` states on a layer where the router cannot join it is
+refused by name. Before, the pad was moved to the landing layer without a word.
+
+A routing file given to ``--tech`` without its package is refused when it belongs to
+another technology than the interposer package that is configured. Before, the layer
+heights, KiCad rules or current limits of that package were used without a word.
+
+A wire that ends exactly on the edge of a rectangular pad is now moved half its width
+into the pad. Before, the route was refused.
+
+A net that is widened for its current now changes layer through several vias where
+its width has room for them, and never under the opening of a pad. The route's
+report names the places with fewer vias than fit. Such nets are routed
+differently from before.
+
+``interposer-pnr check-power`` says before a route what ``power-check`` will need.
+``power-check`` also runs when only some of the rails state a limit; it names the
+others and why it left them out. It stops on a value that cannot be right, also on
+a rail without a limit. It also stops when a resistor or coil on the interposer
+joins a rail with a limit to a supply or a ground that the sources file does not
+list, and names it.
+
 ``power-check`` refuses a slanted wire, and a rail when OpenROAD leaves out one
 of the pads that feed it. The check of an edited board refuses zones, shapes and
 texts on metal inside a footprint. A hidden text is no longer refused.
@@ -272,6 +533,12 @@ The interposer PDK (OpenIntM4TM2)
 - A capacitor (``cap_cmim``) or thin film resistor (``tfr``) that a run places
   now has both terminals on TopMetal1 and is larger than before. Devices that
   you placed close together can overlap; move them apart.
+
+**The check of the interposer layout.** ``adk-verify-carrier-drc`` now starts the
+rule check that the technology package of your interposer PDK names
+(``drc.runner`` in ``libs.tech/adk/technology.json``). It gives no verdict, and
+says why, when the report lists no rule, when there is more than one report, or
+when the report does not list a rule your baseline counts.
 
 The KiCad export (Chiplets-KiCad-Plugin) and the chiplet format
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -289,6 +556,12 @@ The ADK (IHP-Open-ADK)
 **A check of the drawn dies.** ``checks/dies_vs_placement.py`` compares the dies
 drawn in an assembly GDS with the places the ``.chiplet`` records. You run it on
 its own; a packaging-flow run does not (:ref:`adk_drawn_dies`).
+
+**The distance between dies.** ``ASM.b`` now takes the dies two at a time. It
+finds two sharp corners that come nearer than the limit (see "Results to check
+again"). A slot in the outline of one die is no longer reported. When an adapter
+leaves out a value of its own, the run now says at its end that it used the ADK's
+number (:doc:`/adk/03_asm_rules`).
 
 **The 3Dblox export.**
 OpenROAD reads the export of an assembly in which dies of two technologies use
@@ -316,12 +589,15 @@ Compatibility with v2026.12.1
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Runs.** You can read a run that an earlier release finished, but not check it
-again: ``verify-run`` refuses it. The technology files of the interposer PDK and
-the DRC of the assembly changed, so neither the DRC of the interposer nor that
-of the assembly counts as current in such a run, and the interposer and the
-gates after it ask to be signed again. To keep the run as it is, use the
-container of its own release. To go on with this release, start a new run.
-Finish a stopped run with the release it began with, or start it again.
+again: ``verify-run`` refuses it. ``verify-status`` still names ``verify-run``
+for such a run; ``verify-run`` then stops and says what to do. A run now needs
+one more check, and a result counts only for the list of checks it was made
+with. So ``verify-status`` shows every result of such a run as ``STALE``, and its
+gates ask to be signed again. This alone does not make the
+earlier results wrong; "Results to check again" names those that can be. To keep
+the run as it is, use the container of its own release. To go on with this
+release, start a new run. Finish a stopped run with the release it began with,
+or start it again.
 
 **Take the image, the examples checkout and the VS Code extension of the same
 release.** The release lock of v2026.12.1 names another pin set, so
@@ -510,6 +786,13 @@ On ihp-sg13cmos5l the ``Chiplet`` flow builds a die with the PDK's flip-chip
 pad, ``bondpad_fc80_sg13cmos5l``. A run that uses such a die stops at the
 assembly LVS with an error, because the pad draws no shape on the layer that
 the check reads. No fab file is written.
+
+The example die ``CF_IO`` (``examples/io_die``) now meets the density rules of
+ihp-sg13g2. Its gate layer covered 14.49 % of the die, and the rule asks for at
+least 15 %. The build recorded this and went on. The layer now covers 16.38 %,
+and the build stops at a density finding. Only fill shapes on this layer
+changed. If you built this die with an earlier release, build it again and start
+a new run of the system that uses it.
 
 *The interposer PDK (OpenIntM4TM2)*
 
@@ -761,18 +1044,14 @@ Known issues
 
 These are known in |release-tag|.
 
-The wire-bond pad check can be wrong when a die's top cell shares its name
-    This is about layouts built with the resolved v2 entry
-    (:doc:`/adk/11_resolved_v2_entry`). When the top cell of a die has the same
-    name as the top cell of another die or of the interposer, or as the
-    assembly itself, KLayout renames the die's cell in the assembled layout, and
-    the boundary manifest still holds the old name. The assembly DRC then reads
-    the wrong pads for rule ASM.g. If the name is the interposer's or the
-    assembly's, a pad too close to a die is not reported. If two different dies
-    share the name, a die's own pads can be reported as interposer pads.
-    Several instances of the same die are not affected. Give each die a top cell
-    name of its own, in its GDS file and in the ``.chiplet`` file, and run
-    ``derive_attachment_sidecar.py`` again.
+A finer bump method on an interposer of your own
+    The check of the interposer layout, ``adk-verify-carrier-drc``, leaves the
+    bump spacing and pitch to the assembly DRC when a die's method allows less
+    than the interposer's own rules. It does so only for the rules of IntM4TM2.
+    On another interposer it reports a correct layout as faulty, with that
+    interposer's own bump rule. Whether the bumps keep their method's limits is
+    what ``IXN.b`` and ``IXN.e`` of the assembly DRC tell. No layout is passed
+    that should fail.
 
 The assembly DRC stops on a single die from ``blackbox_chiplet.py``
     The manifest that the script writes does not name the cell of the die, so the
@@ -782,12 +1061,35 @@ The assembly DRC stops on a single die from ``blackbox_chiplet.py``
     one die alone it checks only the die's area: overlap and spacing need a
     second die.
 
-A whole run with solder bumps has not been tested
-    For a die whose ``CONNECTION`` field (:doc:`/flow/03_interposer_design`)
-    names ``sbump_sac305``, the export draws the solder-bump landings on the
-    interposer, or it stops before it writes the GDS and says why. A whole run
-    with such a die has not been tested. For a run up to the fab file, use
-    ``cupillar_opt1``, ``cupillar_opt2`` or ``cupillar_opt3``.
+A die whose pads do not fit its connection method is not found
+    No check compares the pads of a die with the connection method in its
+    ``CONNECTION`` field. A die with the pad for solder bumps passes a complete run
+    with a copper-pillar method, and a die with the pad for copper pillars passes
+    one with solder bumps, although neither fits. So do not change only the
+    ``CONNECTION`` field of a die. Compare its pads with the method yourself before
+    the run: ``bondpad_fc80_sg13g2``, ``bondpad_fc80_sg13cmos5l`` and
+    ``bondpad_fc92_gf180mcu`` are for ``sbump_sac305``, ``bondpad_cp35_sg13g2`` is
+    for ``cupillar_opt1``. The name of the pad is ``name`` under ``pad_master`` in the die's ``build-record.json``. For
+    a die from elsewhere, ask its maker which kind of bump its pads are made for.
+    Most of our example dies use pads made for bond wires. No rule we know says
+    whether a copper pillar or a solder bump fits such a pad.
+
+A script that calls KiCad's ``ExportBoardToChipletFile``
+    ``ExportBoardToChipletFile`` gives every flip-chip die the method
+    ``cupillar_opt2``, whatever its ``CONNECTION`` field says. Use
+    ``chiplet-export``.
+
+Nix reports a mismatch in ``narHash`` for LibreLane
+    This can happen on a computer that fetched the same LibreLane commit with
+    git before: Nix remembers that copy and does not look at the archive again.
+    Move the files ``~/.cache/nix/fetcher-cache-v*.sqlite`` away and run the
+    command again. Nix writes them anew.
+
+The image's source build needs one more public repository
+    Building the tools image yourself compiles OpenVAF from source. That also
+    needs a public fork of one of its libraries, which OpenVAF's own sources
+    name. If the fork cannot be reached and your Nix store does not hold it yet,
+    the build stops there. The finished image does not need it.
 
 ``nix build`` stops with a hash mismatch at ``yosys-slang``
     The archive of this source has changed in one line; its code has not. Allow
@@ -800,6 +1102,12 @@ A LibreLane Classic flow run in the image fails at ``Magic.StreamOut``
     (ihp-sg13cmos5l). Build dies with chiplet-die-flow's Chiplet flow
     (``meta.flow: Chiplet``, :doc:`/tools/12_chiplet_flow`), which runs no
     Magic step.
+
+A route with one CPU stops with ``DRT-0623``
+    OpenROAD's detailed router needs two threads. With one CPU, or with
+    ``OMP_THREAD_LIMIT`` set to ``1``, ``interposer-pnr route`` stops and writes no
+    routes. Give it two or more CPUs: for the container, see ``ADK_CPUS`` and
+    ``OMP_THREAD_LIMIT`` in :doc:`/install/01_container`.
 
 A partner die regenerates byte-equal under KLayout 0.30.5 and 0.30.6 only
     The pads-only layout ``emit-partner-die`` writes is byte-identical across
@@ -870,11 +1178,19 @@ The router can draw a wire over a die pad that no connection uses
     the new wires can cross a pad too. This can take several tries: in our trial
     on one design with two such pads, 1 of 15 positions cleared both.
 
-``fab-file`` does not say when the interposer's LVS could not run
-    If you take ``assembly.lvs`` out of the plan or skip it, run
-    ``packaging-flow verify`` before you send the fab file and look for a line
-    that starts with ``(lvs)``: when the interposer could not be compared with
-    the netlist, ``fab-file`` writes the file and does not say so.
+A run given a KiCad sheet refuses an edited board after ``--stop-after export``
+    When you stop such a run with ``run --stop-after export`` and edit its
+    board, ``resume`` ends with exit code 3 and ``HandEditDetected``. Stop the
+    run with ``--stop-after sheet-review`` instead. From there, ``resume`` takes
+    the edited board.
+
+    If you have already met this, you can keep the run, although the message
+    says that only a changed design and a new run help. Save your edited board
+    outside the run, put the board back as the run made it and ``resume``. Then
+    put the edited board in again and run ``packaging-flow check-board $RUN``
+    (:ref:`Editing the wires of a run <tools/10_packaging_flow:Editing the wires of a run>`).
+    This needs a copy of the board from before your edit. Without one, start a
+    new run.
 
 A die build with the ``librelane`` command can end with exit code 0 although LVS does not match
     This concerns a bond pad die that you build with ``librelane`` and the
@@ -897,31 +1213,46 @@ LVS of a bond pad die on ihp-sg13cmos5l can take very long or not finish
     The results of the earlier steps stay in the run folder. With
     ``RUN_LVS: false`` the build finishes, but LVS has then not checked the die.
 
-A die with the flip-chip pad of ihp-sg13cmos5l stops a run
-    A run that uses a die with ``bondpad_fc80_sg13cmos5l`` stops at the
-    assembly LVS with an error, after the die and interposer checkpoints, and
-    writes no fab file. The check looks for the die's pads on layer 41/0, and
-    this pad is marked on 41/36 only. A change of the interposer does not help.
+The timing model of a pad leaves out metal fill under it
+    In two of our dies, drawn in ihp-sg13cmos5l, this fill adds about 16 fF to the
+    66 fF of an 80 um pad, by calculation. A full plate of fill on each layer would
+    add 28 fF. Add the part of the fill to the load you state for the port.
 
-    If you need the fab file with this release, build the die with the ordinary
-    bond pad: set ``PAD_BONDPAD_NAME`` to ``bondpad_70x70_5L`` and load the
-    LEF, GDS and CDL of that pad. In the image they are under
-    ``/opt/adk-tools/staging/chiplet-flow/``:
-    ``ip/bondpad_70x70_5L_cf/lef/bondpad_70x70_5L.lef``,
-    ``ip/bondpad_70x70_5L_cf/gds/bondpad_70x70_5L.gds`` and
-    ``vehicle/bondpad_only/picorv32a_cmos5l/bondpad.cdl``. Set the pad positions
-    again, because this pad is 70 um wide, not 80. VDD and VSS pads must stand
-    on the left or right side of the die, within the height of the core area:
-    with this pad the flow does not connect them on the top or bottom side.
-    Attach the die with a Cu pillar method, for example ``cupillar_opt1``. A die
-    built this way has not been tried on a whole run.
+The timing of a die leaves out metal fill beside its own wires
+    The loads that the flow reads from the layout do not count the metal fill
+    beside the wires. In two of our dies, drawn in ihp-sg13cmos5l, this fill adds
+    up to about 36 fF to a wire inside a die and up to about 47 fF to a wire
+    between the two dies, both ends together, by calculation. Long wires get the
+    most. Leave room for it in the loads, the edges and the hold times of your
+    die.
 
-A GF180MCU die built inside the container is not accepted as checked
-    A GF180MCU die built with the PDK inside the container is not accepted as a
-    checked die: the run says "The LVS did not run the PDK's official deck from
-    its own folder." The rules that ran are the same files; the container
-    leaves out the deck's test data, so the hash of the folder differs. Build
-    the die outside the container with a full GF180MCU PDK.
+A run inside the container builds only ihp-sg13g2 dies from their RTL
+    A run does not tell a die build which PDK folder to use, so in the container it
+    uses the one of ihp-sg13g2. A die on ihp-sg13cmos5l or GF180MCU that the run has
+    to build stops before its first step. Build such a die first with
+    ``chiplet-die-flow build-die --pdk-root`` (:doc:`/tools/12_chiplet_flow`), and
+    place it in the system as a ready die.
+
+A GF180MCU die built twice is not the same file
+    Building the same GF180MCU die twice gives the same layout but not the same
+    file, so a new build asks for its signatures again.
+
+The LVS of a GF180MCU die does not compare the names of its pins
+    The PDK's LVS rule file compares the circuits, but not the names of the die's
+    pins. The die still counts as checked, and its ``build-record.json`` says
+    ``"ports": "not_checked"``. The die build follows the metal from each pad to its
+    core pin. No step compares the pin names of the core's netlist with those of its
+    layout: if two are exchanged, the LVS can still end with "Netlists match".
+    :ref:`A short script <gf180_pin_names>` compares them in the report of the LVS.
+
+A die with octagonal or round pad openings has no die abstract
+    ``packaging-flow die-abstract`` does not take a die with octagonal or round
+    pad openings. The die flow's pads for solder bumps are octagonal and its pads
+    for copper pillars are round. The floorplan in VS Code shows such a die with
+    its size and without its pads. The message says to write the abstract with
+    ``chiplet-die-flow die-abstract``, but that command refuses the die too. A run
+    does not need this file. A run draws its own abstract of a die from another
+    process, for rectangular and octagonal openings; it refuses round ones.
 
 A net renamed outside the KiCad sheet can keep its old name on the board
     In a design made from a KiCad sheet, a net renamed by hand in the
@@ -956,25 +1287,17 @@ A signal that joins two dies cannot also have a pad of its own
     signal out or to probe it, and the file is refused. A supply rail is not
     affected.
 
-A stated current sets the width of a rail's wires, not the number of its vias
-    For a rail with ``amps`` and ``current_density_ma_per_um``, the run checks
-    the width of the wires. It does not count the via cuts where the rail
-    changes layer, and the route can change layer through a single cut. So a
-    rail can pass this check and still lose too much voltage in its vias. Give
-    the rail an ``ir_drop_limit_percent`` and state the current each die draws
-    from it: the step ``power-check`` includes the resistance of the vias in the
-    drop. The rail's own ``amps`` only set the width; the step does not read them
-    as the load. It does not compare the current of a cut with a limit either.
+``--reuse-from`` takes nothing from a relative path
+    ``packaging-flow run --reuse-from runs/<stamp>`` runs every step again and
+    does not say so. The results are right, only the time is lost. Give an
+    absolute path: ``--reuse-from "$PWD/runs/<stamp>"``.
 
-A supply mesh from ``pdn-plan`` places vias under the supply pads
-    ``interposer-pnr pdn-plan`` runs a line on TopMetal1 through the supply pads
-    and joins each pad from below, so TopVia2 cuts lie under the openings of the
-    pillar pads and the wire-bond pads. The SG13G2 layout rules advise against
-    this in the recommended rule ``Pad.kR``, because the vias may be damaged
-    during packaging. The rule deck of the interposer does not test it, so a run
-    with such a mesh can pass every check. Ask whoever assembles the system
-    before you use such a mesh. We found no plan the tool accepts that joins the
-    pads in another way.
+The current of the supplies is checked only in a run where at least one rail states a drop limit
+    ``amps`` and ``current_density_ma_per_um`` set the width of a rail's wires. The
+    number of vias where it changes layer follows from that width, not from the
+    current. The run compares the current of the wires and vias with a limit only
+    when at least one rail states ``ir_drop_limit_percent`` and the dies state
+    their current. The rail's own ``amps`` are not read as the load.
 
 ``power-check`` can show a voltage drop that is too high
     OpenROAD uses only part of a wire that runs across the preferred

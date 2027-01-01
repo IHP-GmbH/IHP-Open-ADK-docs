@@ -11,8 +11,6 @@ Building and running the image
     the examples, so a public reader cannot build the full image until
     they are.
 
-    .. include:: /install/_image_build_stops.inc
-
 The supported way to run the flow is the ADK-Tools container. It carries every
 tool of the ecosystem, compiled against each other and pre-wired: the KiCad
 fork with the chiplet export plugin preloaded, Chiplet Studio, gds2kicad, the
@@ -55,9 +53,11 @@ Prerequisites
   chiplet-die-flow into ``chiplet-flow``. Also the die records the image carries:
   the ``die-views/`` folder of an adk-examples checkout, whose records have to
   match ADK-Tools' ``die-views.sha256``.
-- **Network access** to github.com, gitlab.com and the Ubuntu snapshot archive
-  during the build. The build fetches the KiCad libraries, the PDK slices and
-  the pinned Ubuntu packages directly.
+- **Network access** during the build. ``nix build`` fetches from
+  cache.nixos.org, nix-cache.fossi-foundation.org, github.com, crates.io,
+  files.pythonhosted.org and git.savannah.gnu.org. ``build.sh`` fetches from
+  github.com, gitlab.com, the Ubuntu snapshot archive, Docker Hub and the
+  Python package index.
 - **An X server** if you want the GUIs. Local X, ThinLinc and WSLg all work.
   The command-line tools do not need one.
 - **Disk and time.** The build compiles KiCad and KLayout from source. Expect
@@ -70,22 +70,6 @@ Prerequisites
 
 Build the image
 ---------------
-
-.. _librelane_source:
-
-Two steps come first. The ``flake.lock`` of |release-tag| records LibreLane's
-source without two empty folders that its download contains, so ``nix build``
-stops there with ``mismatch in field 'narHash'``. Add the source to Nix's store
-once, as the lock records it. In an empty folder, not in the clone:
-
-.. literalinclude:: /install/_recipe/librelane-source.sh
-    :language: bash
-    :start-after: SPDX-License-Identifier
-
-The last command prints
-``/nix/store/k817lzgy51jdkr61nfr8cjk12s98m6js-source``. If it prints another
-path, the source is not the one the lock names, and the build stops again. You
-can delete the folder afterwards.
 
 .. _nix_binary_cache:
 
@@ -100,6 +84,9 @@ mismatch`` at ``yosys-slang``. An administrator adds these two lines to
 .. literalinclude:: /install/_recipe/nix.conf
     :language: ini
     :start-after: SPDX-License-Identifier
+
+Nix still prints that line afterwards, because your user is still not a trusted
+one. It does no harm: the cache is now allowed by the computer's own settings.
 
 The ADK-Tools README, section Build, gives the sequence, up to reading the ID
 of the image you built:
@@ -126,9 +113,9 @@ collection.
     Image tag, default ``dev``. The result is ``adk-tools:TAG``.
 
 ``JOBS``
-    Parallel compile jobs for the heavy stages, default 8. Leave it at 8 in this
-    release: ``build.sh`` refuses another number, because the lock files under
-    ``docker/`` are recorded for eight jobs.
+    Parallel compile jobs for the heavy stages, default 8. Another number
+    changes how long the build takes and how much memory it needs, not what it
+    compiles.
 
 ``VERIFY_TAG``
     Tag of the verify-stage image the build leaves beside the runtime image,
@@ -151,8 +138,9 @@ The build runs the ``verify`` stage before it tags anything: it runs every
 tool's test suite inside the image, regenerates the two-die reference design
 headless through the full pipeline, and requires the assembly DRC on the
 result to pass. A broken combination of pins therefore fails the build instead
-of producing a tagged image. Subsequent builds reuse the cached stages and only
-rebuild what actually changed.
+of producing a tagged image. A later build reuses what is already compiled. It
+runs the ``verify`` stage again, and its image has another ID, because every
+image records the time it was built.
 
 ``build.sh`` refuses before Docker starts when the sources would not match the
 labels it writes: ``ci/pin-set.json`` must be tracked, unmodified and equal to
@@ -236,14 +224,20 @@ These environment variables control it:
       - Hard memory ceiling for the container and everything in it. Do not set
         it below ``2g``: at ``1g``, ``packaging-flow edit`` is killed for lack
         of memory (exit -9). A container the cap kills exits 137, and
-        ``run.sh`` says so.
+        ``run.sh`` says so. The DRC of a large die can need more than the
+        default: in one run of the example ``mixed_gf180`` the container reached
+        9.3 GiB, and with a ceiling of 6 GiB the check was killed and gave no
+        result. The machine has to have as much memory free as you set here.
     * - ``ADK_CPUS``
       - ``4``
-      - CPU cap for the container.
+      - CPU cap for the container. Do not set it below ``2``: with ``1``,
+        OpenROAD's detailed router stops (``DRT-0623``).
     * - ``OMP_THREAD_LIMIT``
       - the whole part of ``ADK_CPUS``
       - Most threads an OpenMP program in the container may use. Only a smaller
-        whole number is taken; any other value is replaced by the default.
+        whole number is taken; any other value is replaced by the default. Do
+        not set it to ``1``: OpenROAD's detailed router then stops
+        (``DRT-0623``).
     * - ``CHIPLET_FLOW_HOST``
       - not set
       - ``dedicated`` on a machine that only you use (`Run on a laptop`_).
@@ -647,7 +641,8 @@ call in a container of its own, and refuses any other program:
 - Each call is capped at 2 CPUs and 5 GiB unless ``ADK_CPUS`` and
   ``ADK_MEM_LIMIT`` are set, lower than ``run.sh``'s own 4 and 8 GiB, which is
   how the examples' shell runs are capped. LibreLane takes its thread count
-  from the CPUs it sees. Export both before you start a larger design.
+  from the CPUs it sees. Export both before you start a larger design. The DRC of a
+  large die can need more than 5 GiB; set ``ADK_MEM_LIMIT``.
 - The call has no stdin, no terminal and no display, except that
   ``packaging-flow verify-open`` gets the display and ``verify-sign`` and
   ``verify-accept`` get the terminal when you are at one.

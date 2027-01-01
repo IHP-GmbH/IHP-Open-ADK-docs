@@ -310,17 +310,28 @@ whether the width was met.
 the current per micrometre of width the system allows the rail's wires,
 its own figure and not one the technology declares. The
 two go together on a power or ground rail; one without the other is refused
-when the file is read. Neither die has to declare a current: the figure is
-the system's statement, and the sheet of a system should say where it comes
+when the file is read. The sheet of a system should say where the current comes
 from. The second typical application, a designed die and a pad frame with
 two rails, states them this way under ``system:``, |typical-02-rail-width-um| um
 each from |typical-02-rail-ma| mA at |typical-02-rail-density| mA/um:
 
 .. include:: /_blocks/typical_02_die_with_power/rails.inc
 
+Its rails also state ``ir_drop_limit_percent``, the voltage a rail may lose in
+the interposer's metal. For that check you write a second current: ``avg_amps``
+and ``basis``, under ``power`` on each die or in the die's contract.
+``avg_amps`` is an average, not a worst case. Write ``basis: stated`` when the
+die's owner states the current, and ``basis: assumed`` for any other number, also
+one from a power report without simulated activity. The width
+comes from the ``amps`` of the rail, and the voltage check reads the current of
+the dies. If a die needs more current, change both. The run refuses a rail that
+states less than its dies draw. It does not refuse one that states more.
+
 **It produces** ``pnr/net_requirements.json`` in the run, one row per such
 rail with the width it must reach, and the route's ``route.json`` says per
-rail whether that width was met.
+rail whether that width was met. A rail with a voltage limit also gives the row
+``power-check``, right after the route. Before the first die is built, the row
+``power-statements`` names what the check still needs.
 
 **Look at** the ``requirements`` row of ``status`` and the rail rows of the
 route. The readout of the second typical application prints them last, one
@@ -338,24 +349,48 @@ technology allows, naming the widened net and each gap; and a width below
 that can still leave spacing violations inside the router, which the route
 reports as its own. On the carrier of the second typical application 20 um
 fails the spacing check, 15 um leaves two violations in the route,
-and |typical-02-rail-width-um| um routes; its sheet states that limit. More
-than |typical-02-rail-ma| mA per rail does not route on that carrier at this
-release; a system whose rails need
-more needs more room for them, or a supply mesh. Never state less current
-than a rail needs.
+and |typical-02-rail-width-um| um routes; its page states that limit. A system
+that needs wider rails needs more room for them, or a supply mesh. Never state
+less current than a rail needs.
+
+**A width that is met does not mean that the current is safe.** Release
+v2026.12.1 stated 50 mA on the same wires, and the width check passed. At that
+current the wires lose up to 30 % of the 1.2 V, and one via carries all of it.
+This release states |typical-02-rail-ma| mA; the wires did not change.
 
 A supply mesh, stripes on the top metals that join the supply pads, is the
-step after a wide rail: a second file beside the system file,
-``pdn_mesh.json``, in carrier coordinates. ``interposer-pnr pdn-plan`` proposes
-one from the pads. The run checks it against the rails and the requirement
-(``pdn-check``), draws it (``pdn``) and routes the other nets around it. A
-proposed mesh places vias under the supply pads, which a recommended layout rule
-advises against (:ref:`release_known_issues`), so the second typical application
-ships its rails as wide nets and without a mesh. A run checks the
-supply drop of a rail that states ``ir_drop_limit_percent``, from the current
-each die states for it (``power`` in ``system.chiplet``). It does not check
-electromigration. The width from ``amps`` covers the wires only, not the vias
-where the rail changes layer (:ref:`release_known_issues`).
+step after a wide rail. You ask for it in a second file beside the system file,
+``pdn_mesh.json``, and need no coordinates:
+
+.. code-block:: json
+
+    {"format": "interposer_pnr.mesh_spec", "version": 4, "edge_keepin_um": 50,
+     "propose": {"nets": ["VDD", "VSS"], "width_um": 20, "trunks": 2}}
+
+``nets`` are the supplies and ``width_um`` is the width of every stripe.
+``trunks`` is how many stripes join the lines of pads of one supply, 1 if you
+leave it out: more of them lower the supply drop and take room from the signals.
+The run refuses a width below what the supply needs before it draws anything
+(``pdn-check``). Then it places the stripes from the pads and draws them
+(``pdn``), and routes the other nets around them. ``pdn.json`` lists the stripes
+under ``proposed_mesh``. You can also state the stripes yourself, in carrier
+coordinates.
+
+The mesh joins a pad with vias beside its opening, never under it: a via under
+the opening can be damaged when the bump, pillar or bond wire is pressed onto
+the pad. The run refuses a mesh with a via under an opening, also one you wrote
+yourself, and names the pad and the place. It cannot check this for dies whose
+attachment method states no opening, nor for outside pads in a technology that
+gives no value for them. The IntM4TM2 kit gives the value for outside pads, and
+the pillar and solder bump methods we ship state their opening. IHP has not
+confirmed a value for the pads under a die.
+
+The second typical application ships its rails as wide nets and without a mesh. A
+run checks the supply drop of a rail that states ``ir_drop_limit_percent``, from
+the current each die states for it (``power`` in ``system.chiplet``). It also
+compares the current of each wire and via of the supplies with the limits of the
+interposer's technology package. The report names the wires and vias it could not
+judge; they do not stop the run.
 
 Where to go next
 ----------------

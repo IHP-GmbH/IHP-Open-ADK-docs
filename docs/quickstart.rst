@@ -11,23 +11,19 @@ Quickstart
     the examples, so a public reader cannot build the full image until
     they are.
 
-    .. include:: /install/_image_build_stops.inc
-
 The shortest path from nothing to a checked assembly, in four steps. The first
 builds the image and takes about an hour.
 
-You need Linux with Docker (a running daemon), Nix and git, network access to
-github.com, gitlab.com and the Ubuntu snapshot archive during the build, and an
-X server only for the graphical tools. The build also needs the sibling
+You need Linux with Docker (a running daemon), Nix and git, network access
+during the build, and an X server only for the graphical tools. The build also needs the sibling
 sources ADK-Tools stages and the die records in an adk-examples checkout. :doc:`/install/01_container` states the
 prerequisites in full.
 
 1. Build the image
 ------------------
 
-Before the ``nix build`` line, add :ref:`LibreLane's source <librelane_source>`
-to Nix's store once and :ref:`allow the binary cache <nix_binary_cache>`.
-Without these two steps the line stops in this release.
+Before the ``nix build`` line, :ref:`allow the binary cache <nix_binary_cache>`
+once. Without it the line stops.
 
 .. literalinclude:: /install/_recipe/build.sh
     :language: bash
@@ -71,6 +67,9 @@ you want it back.
 
 The same design opens in the board tool with
 ``"$ADK_TOOLS_ROOT/run.sh" kicad example/kicad/two_die_interposer.kicad_pro``.
+It tests the tools and is not a working circuit, so do not copy its nets: the two
+divider outputs of ``U1`` are joined on one net, and the ground and VCC pads of
+``U2`` are not connected.
 
 4. Start your own design
 ------------------------

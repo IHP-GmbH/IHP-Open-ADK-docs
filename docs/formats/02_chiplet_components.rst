@@ -382,6 +382,13 @@ intermediate document is always permitted. The finalizer converts positions
 into the canonical frame and strips the block, so a canonical ``.chiplet``
 carries no ``_metadata``.
 
+A tool can write a source whose links it read from another design. It says so in
+``_metadata.taken_from``: its own name, and each file it read with a hash. The
+file has ``finalize_required: true`` and names no ``finalizer``, because it is
+there to be compared with and not to be built. ``chiplet-cosim links-from-rtl``
+writes such a file, and a run uses the hashes to see whether your Verilog has
+changed since (:ref:`cosim_links_from_rtl`).
+
 Proposed extensions: cdxml_ref and 3dblox_ref
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

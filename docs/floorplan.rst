@@ -78,11 +78,8 @@ Move and turn a die
 Until you write, a move is only on the screen. A moved die has a dashed outline,
 and the tab counts the moves that wait. Closing the tab drops them.
 
-.. important::
-    Keep every die at 0 degrees in this release. A die at 90, 180 or 270 cannot
-    pass the assembly LVS (:doc:`/tools/09_assembly_lvs`). When the file names a
-    profile for the external pads (``system.external``), such a turn is refused.
-    Without a profile it is written, and nothing warns you.
+You can turn a die by 90, 180 or 270 degrees, also when the file names a profile
+for the external pads (``system.external``).
 
 **Write changes** writes all waiting moves in one step, or none. The moves are
 checked first and refused when:
@@ -98,6 +95,9 @@ are the same. An external pin that had no edge yet can get one in the same
 write.
 
 Then start a new run. A run that exists keeps the positions it was made with.
+Moving or turning a die also moves the wires. If the metal fill then misses a
+density rule, the run stops at ``gds`` and says what to change: smaller widths in
+``fill_keepout``, or another place for a die.
 
 If the file changes while moves wait, for example because you edit it by hand, a
 die that changed in the file loses its waiting move. The tab says so, and the
@@ -127,8 +127,9 @@ The tab runs the same command you can type in the container:
 
 .. code-block:: bash
 
-    packaging-flow edit system.chiplet --move U1=1200,2350
+    packaging-flow edit system.chiplet --move U1=1000,2490
 
+In the example ``two_die_echo_shifted_gf180`` this moves ``U1`` down by 10 um.
 The numbers are the centre of the die in um, measured from the lower left corner
 of the interposer. A third number is the turn in degrees.
 :ref:`tools/10_packaging_flow:From an editor` lists the tasks VS Code runs.

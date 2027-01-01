@@ -41,24 +41,17 @@ the axis on its own:
 
 With neither supplied, none of the axis's parts enter the eval chain: no
 interconnect adapter, no key validation and no ``8_2_interconnect.drc``. The
-evaluated source, the executed checks and the report are then exactly those of
-the interposer-only chain in :ref:`adk_architecture_eval_chain`. Adding the
-axis cannot change an ASM verdict, and a project that does not use it pays
-nothing for its existence.
-
-.. note::
-
-    ``config/interconnect.json`` is loaded unconditionally, and its absence is
-    tolerated so that a partial checkout still runs. Loading it has no effect on
-    an interposer-only run: nothing reads ``interconnect_rules`` unless
-    ``8_2_interconnect.drc`` is in the chain.
+executed checks are then exactly those of the interposer-only chain in
+:ref:`adk_architecture_eval_chain`, and the report says that bump spacing and
+pitch were not checked: ``IXN.b`` and ``IXN.e`` stand in it as not applicable,
+each with the reason. Adding the axis cannot change an ASM verdict.
 
 The rule set
 ------------
 
 .. csv-table:: ADK interconnect rules
     :file: tables/ixn_rules.csv
-    :header: "Rule", "Check", "Mode", "Parameter", "Default"
+    :header: "Rule", "Check", "Mode", "Parameter", "Value"
     :widths: 20 40 16 12 12
     :class: adk-rule-table
     :align: left
@@ -98,15 +91,34 @@ adapter's three numbers apply to the whole attachment region.
     ixn_b = ixn_region.space(ixn_b_value.um - ixn_circle_tol, euclidian)
     ixn_b.output('IXN.b', "IXN.b : Min. attachment-point spacing is #{ixn_b_value} um")
 
+    ixn_pitch_check = lambda do |openings, pitch|
+      openings.extent_refs(:center).space(pitch.um - ixn_circle_tol - 2 * dbu, euclidian)
+    end
+
     ixn_pitch_value = interconnect_rules['IXN_pitch'].to_f
-    ixn_pad_size    = interconnect_rules['IXN_pad_size'].to_f
-    ixn_e = ixn_region.space((ixn_pitch_value - ixn_pad_size).um - ixn_circle_tol, euclidian)
+    ixn_e = ixn_pitch_check.call(ixn_region, ixn_pitch_value)
     ixn_e.output('IXN.e', "IXN.e : Min. attachment-point pitch is #{ixn_pitch_value} um")
 
 IXN.b is a euclidean spacing check between attachment points. IXN.e is the pitch
-check, expressed as a spacing; the conversion is explained below. Both report
-the configured value, not the converted one, so the marker text names the rule
-the designer actually violated.
+check, from the centre of one opening to the centre of the next
+(:ref:`adk_ixn_pitch_as_spacing`).
+
+IXN.b also reports openings that touch or overlap. The deck gets the openings as
+one merged region, so two that touch are one polygon, with no space to measure.
+Such a polygon is a finding in any of these cases:
+
+- one of its corners points inwards, as where two circles meet;
+- it is not as wide as it is high, or not as wide along one diagonal as along the
+  other;
+- it is at least two openings (twice ``IXN_pad_size``) wide.
+
+A single opening of such a shape is therefore reported too: a method has one
+opening size, and its outline is a circle, a regular octagon or a square. The
+marker is the whole polygon. Up to ADK 0.3.0 such openings passed.
+
+IXN.b does not see squares that overlap evenly in a larger square, because they
+draw the same polygon as one large opening. The check of the drawn pillars
+reports that by its size.
 
 Per-method mode
 ~~~~~~~~~~~~~~~
@@ -156,9 +168,10 @@ Three families of check then run.
 
 ``IXN.b.<method>`` and ``IXN.e.<method>``
     The same spacing and pitch checks as assembly-global mode, but each with
-    that method's own numbers and confined to that method's region. Method ids
-    are iterated in sorted order, so the rule categories in a report are stable
-    across runs.
+    that method's own numbers and confined to that method's region. For the
+    pitch, an opening across a die's edge is measured whole, not at the centre
+    of the part inside the die. Method ids are iterated in sorted order, so the
+    rule categories in a report are stable across runs.
 
 ``IXN.x.<method1>.<method2>``
     A cross-method check over every unordered pair of methods, emitted with
@@ -183,6 +196,8 @@ Three families of check then run.
     depends on both processes and on the assembly house. Taking the stricter of
     the two is guaranteed to be at least as safe as either method alone, and it
     is honest about being a floor rather than a specification.
+
+    There is no key for a number of your own between two methods.
 
 ``IXN.b.unclaimed`` and ``IXN.e.unclaimed``
     Attachment geometry that no method's region covers, computed as
@@ -214,46 +229,33 @@ Three families of check then run.
 
 .. _adk_ixn_pitch_as_spacing:
 
-Why pitch is checked as a spacing
----------------------------------
+How the pitch is measured
+-------------------------
 
-Both modes check pitch like this::
+Both modes measure the pitch between the centres of the drawn openings, whatever
+their size. The deck draws a square of two database units on the centre of each
+opening and checks the space between these squares, because KLayout has no pitch
+check of its own. The centre is that of the opening's bounding box.
 
-    min_space = IXN_pitch - IXN_pad_size
+Spacing and pitch are therefore two separate findings. With the numbers of
+``ihp_cupillar``, two openings of 30 um at a pitch of 72 um keep the spacing and
+break the pitch. Two openings of 40 um at a pitch of 75 um keep the pitch and
+break the spacing.
 
-KLayout has no native pitch check. ``DRCLayer#pitch`` does not exist in the
-KLayout versions the ADK targets, so a centre-to-centre constraint has to be
-re-expressed as something the engine can evaluate, and the only natural
-candidate is an edge-to-edge spacing.
-
-The identity is exact for pads of exactly ``IXN_pad_size``: for two identical
-pads of size *d* on a pitch *p*, the edge-to-edge gap is *p* minus *d*. For pads
-**larger** than ``IXN_pad_size`` the conversion is conservative, in other words
-it demands a larger true pitch than the rule states, because the extra pad
-width is charged against the gap. For pads **smaller** than ``IXN_pad_size`` the
-conversion is permissive: two undersized pads can satisfy the derived spacing at
-a true pitch below ``IXN_pitch``.
-
-That asymmetry is acceptable in practice because ``IXN_pad_size`` is defined as
-the *representative* pad size of the method, and a pad below the method's own
-opening size is a violation of the interposer's own pad rules, caught at the
-interposer DRC stage rather than here. The important point for reading a report:
-an IXN.e marker means the derived spacing was violated, and the marker text
-names the pitch that produced it.
+Up to ADK 0.3.0 the deck tested the gap against ``IXN_pitch`` less
+``IXN_pad_size``. Openings smaller than ``IXN_pad_size`` passed below the pitch,
+and larger ones failed at a legal pitch. Check a layout with such openings again.
 
 .. note::
 
     The interposer DRC deck does not emit its own pitch rules, ``Padc.e`` in
     ``6_9_copperpillar.drc`` and ``Padb.e`` in ``6_9_solderbump.drc``. There,
     pitch minus pad size equals the matching space rule (``Padc.b`` at every
-    Table 6.1 option, ``Padb.b`` for the solder bump), so a pitch-as-spacing
-    check would duplicate the space check marker for marker. In the two-stage
+    Table 6.1 option, ``Padb.b`` for the solder bump), so for openings of that
+    size the space check covers the pitch. In the two-stage
     KLayout DRC, pitch is therefore checked only at the assembly stage, by the
     IXN axis when it is enabled. The interposer's standalone ``bump_mirror.py``
-    pre-DRC still checks ``Padc.e`` as a centre-to-centre pitch. The IXN axis
-    keeps the pitch-as-spacing form because per-method numbers need not have
-    the interposer's property: a method whose pitch minus pad size exceeds its
-    spacing is checked on pitch here and nowhere else in that DRC.
+    pre-DRC still checks ``Padc.e`` as a centre-to-centre pitch.
 
 The 10 nm circle tolerance
 --------------------------
@@ -279,6 +281,14 @@ without weakening the rule in any way a designer could exploit. It is the same
 constant, for the same reason, as the interposer deck's ``padc_b_tol`` on the
 Cu-pillar spacing check and ``padc_c_tol`` on the Cu-pillar enclosure check.
 
+If your process has a hard minimum, state the number 0.01 um larger in the
+adapter. The report then shows the larger number.
+
+The shape test for openings that touch has limits of its own: the widths may
+differ by 1 %, and a corner counts as pointing inwards from 5 degrees. A circle
+passes when it is drawn with 24 corners or more, or with a number of corners
+divisible by four.
+
 .. _adk_ixn_fail_loud:
 
 Fail-loud validation
@@ -286,10 +296,7 @@ Fail-loud validation
 
 The IXN axis reads numbers and die names from files that other tools wrote.
 Almost every way that input can be wrong is turned into an abort rather than a
-quiet under-check. Two cases are not: an interconnect adapter that omits a key,
-described below, and an ``IXN_spacing`` that is zero, negative, ``null`` or not
-a number, which nothing rejects at run time and which therefore flags nothing
-(see :doc:`/formats/06_ixn_methods`). There are four layers of checking.
+quiet under-check. There are four layers of checking.
 
 The runner, before KLayout starts
     ``resolve_ixn_methods_path`` requires the file to exist, to parse as a JSON
@@ -302,13 +309,10 @@ The wrapper, before the rules are evaluated
     required keys and names the offending method and key if one is missing. It
     also raises if a methods file is supplied without a boundary manifest.
 
-    For the adapter path, the wrapper generates a validation snippet per
-    required key and appends it to the eval chain right after the adapter. The
-    snippet tests ``interconnect_rules.key?``, and ``config/interconnect.json``
-    has already seeded that dictionary with all three keys before any adapter
-    is evaluated. The snippet therefore fires only when that registry is absent
-    or lacks the key; in a normal checkout an adapter that omits a key silently
-    inherits the registry default rather than aborting.
+    For the adapter path, the wrapper validates the three keys right after the
+    adapter. Each must be there and must be a number larger than 0. No value is
+    assumed for a key that is left out: the run stops and names every key that
+    is missing.
 
 Die-instance resolution, in the deck
     .. code-block:: ruby
@@ -345,17 +349,19 @@ Where the numbers come from
 
 .. csv-table:: IXN rule parameters
     :file: tables/ixn_params.csv
-    :header: "Parameter", "Meaning", "Default", "Unit"
-    :widths: 16 52 16 16
+    :header: "Parameter", "Meaning", "Unit"
+    :widths: 18 66 16
     :class: adk-rule-table
     :align: left
 
-Unlike the ASM defaults, these have provenance. They come from the bumping
-vendor's Cu-pillar table, Table 6.1 of the SG13G2 layout rules, and are its
+The numbers are those of the adapter you select, and an adapter for another
+process sets its own. :doc:`/adk/02_adapter_contract` lists those of the shipped
+adapters. Unlike the ASM defaults, the numbers of ``ihp_cupillar`` name
+their source. They come from the bumping vendor's Cu-pillar table, Table 6.1 of the SG13G2 layout rules, and are its
 default option, Option 1: a 35 um passivation opening, 40 um minimum space,
 75 um minimum pitch.
 
-They were chosen to match the interposer technology's own defaults rather than
+They were chosen to match the interposer technology's own values rather than
 to be independently reasonable. ``interposer_tech_default.json`` sets
 ``Padc_a = 35``, ``Padc_b = 40`` and ``Padc_e = 75`` from the same table. The
 interposer's ``6_9_copperpillar.drc`` checks Padc.a and Padc.b; ``Padc_e``
@@ -374,7 +380,7 @@ be added when a design needs option-specific checking.
 
 .. note::
 
-    Even with recorded provenance, these are defaults in a preview release.
+    Even with recorded provenance, these are the values of a preview release.
     They describe one bumping option of one vendor's table. Confirm the numbers
     for your own assembly process before relying on a clean IXN result.
 

@@ -507,7 +507,7 @@ def main():
          ("literal", "adk-boundary-manifest"), "SUPPORTED_MANIFEST_VERSION"),
         ("Per-method interconnect sidecar", run_drc,
          ("literal", "adk-ixn-methods"), "SUPPORTED_IXN_METHODS_VERSION"),
-        ("Pillar manifest", ("checks", "pads_vs_pillars.py"),
+        ("Pillar manifest", ("openroad", "pillar_manifest.py"),
          ("constant", "PILLAR_MANIFEST_SCHEMA"), "SUPPORTED_PILLAR_MANIFEST_VERSIONS"),
         ("Resolved-v2 attachment sidecar", ("bridges", "assembly_lvs", "resolved_v2_entry.py"),
          ("constant", "SIDECAR_SCHEMA"), "SIDECAR_VERSION"),

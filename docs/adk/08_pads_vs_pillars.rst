@@ -241,6 +241,8 @@ The JSON report
       "devices": {
         "U1": {"pads": 48, "pillars": 48, "matched": 48, "findings": 0}
       },
+      "not_compared": [],
+      "pillars_of_no_die": [],
       "findings": [],
       "warnings": [],
       "summary": {
@@ -257,14 +259,20 @@ Each finding object carries at least ``type``, ``device_ref`` and ``message``,
 plus the coordinates, names, distance and, where relevant, the recorded
 auto-resolve shift.
 
+``not_compared`` lists the dies without a pad source, ``pillars_of_no_die`` the
+devices in the pillar manifest that are no die of the ``.chiplet``. When either
+list holds a name, ``passed`` is ``false``, also with exit code 0.
+
 ``--strict``
 ~~~~~~~~~~~~
 
 Without ``--strict``, a die that declares a connection method but was given no
-pad source produces a warning and the run can still pass. That is convenient
-interactively and dangerous in CI, where "no pad source was supplied" and "the
-pads are aligned" would produce the same green result. ``--strict`` turns those
-into ``NO_PAD_SOURCE`` findings. Use it in CI.
+pad source does not fail the check. When nothing was compared at all, the check
+stops with exit code 2. When some dies were compared, and without a finding, it
+exits 0, and its last line names the dies it compared and those it did not. It
+says ``PASSED`` only when every die with a connection method and every pillar was
+compared. ``--strict`` turns a die without a pad source into a ``NO_PAD_SOURCE``
+finding. Use it in CI.
 
 Exit codes
 ~~~~~~~~~~
@@ -276,14 +284,15 @@ Exit codes
     * - Code
       - Meaning
     * - ``0``
-      - Clean. No findings.
+      - No findings among the dies that were compared.
     * - ``1``
       - Findings. Reached **only** through the deliberate return at the end of
         a completed run.
     * - ``2``
       - Usage, validation or tooling error: a malformed ``.chiplet``, a
         rejected manifest, an unknown die reference, a missing ``klayout.db``,
-        a malformed ``rotation.z``, an unsupported anchor, a bad tolerance.
+        a malformed ``rotation.z``, an unsupported anchor, a bad tolerance, or
+        nothing was compared.
 
 The separation is structural, not incidental. The whole pipeline, including
 report emission, runs inside one guard, and even an unexpected exception exits
@@ -339,9 +348,11 @@ packaging-flow run, and no signature asks for it.
 
 For each die it compares the place, the turn and the mirror. If the layout files
 of the dies are where the ``.chiplet`` names them, it also compares the shapes
-of each die. If the layout file of the interposer is there, it reports a die
-that is drawn without a record. For a file that is not there, a warning says
-what was not compared, and the check can still pass.
+of each die, layer by layer. A layer with more than 200 000 shapes is compared by
+its bounding box only, and not at all when the die is turned by an angle that is
+not a multiple of 90 degrees. If the layout file of the interposer is there, the
+check reports a die that is drawn without a record. For a file that is not there,
+a warning says what was not compared, and the check can still pass.
 
 .. list-table::
     :header-rows: 1
@@ -371,8 +382,88 @@ what was not compared, and the check can still pass.
 The exit codes are ``0`` for no finding, ``1`` for findings and ``2`` when the
 check could not run.
 
-The check does not compare the height of a die (z) or the pillars. Every die
+The check does not compare the height of a die (z). It does not compare the
+pillars either; :ref:`the next section <adk_drawn_pillars>` does. Every die
 needs ``anchor: gds_origin``, and a ``die_array`` is refused. Place the dies on
 the 5 nm grid: a die that faces up and is recorded off that grid is drawn on it,
 and the check reports the difference as ``MOVED``. ``checks/README.md`` in the
 ADK repository lists the other limits.
+
+.. _adk_drawn_pillars:
+
+The pillars as drawn
+--------------------
+
+``checks/drawn_pillars_vs_pads.py`` reads the pillars and solder bumps drawn in
+the assembly GDS. It compares them with the die pads, where the ``.chiplet``
+places them, and with the pillar manifest. ``pads_vs_pillars`` compares the pads
+with the manifest only, so it does not see a pillar that is drawn at another
+place, or drawn without a record. You run this check on its own, on a finished
+assembly.
+
+.. code-block:: bash
+
+    python3 checks/drawn_pillars_vs_pads.py \
+        --chiplet demo.chiplet \
+        --gds layout/demo_complete.gds \
+        --pillars layout/demo_complete.pillars.json \
+        --methods interconnect_methods.json --grid-um 0.005 \
+        --pins U1=chiplets/die_a.pins.json --gds-pads U2
+
+.. include:: /_image_adk_scripts.inc
+
+``--methods`` names the methods registry of the interconnect PDK. It says which
+layers one pillar has and how large it is on each. For each layer except the
+passivation opening, the method states in ``fab_params`` how far the layer
+reaches beyond the opening, as ``<layer>_enclosure_um``. If a value is missing,
+the check does not run and names it. Only the layers ``dfpad`` and ``recog`` may
+leave it out: they then reach as far as the pad metal.
+
+``--grid-um`` is the manufacturing grid of the interposer. A pillar may lie off its pad by half a
+step of that grid plus one step of the layout's grid, in x and in y. Without
+``--grid-um`` the grid of the GDS counts.
+
+Every die with a ``connection`` needs a pad list: give the file with ``--pins``,
+or let the check read the pads from the layout file of the die with
+``--gds-pads``.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 24 76
+
+    * - Finding
+      - Meaning
+    * - ``MOVED``
+      - A pillar, or one of its layers, is drawn away from its die pad.
+    * - ``MISSING``
+      - Nothing is drawn at a die pad.
+    * - ``EXTRA``
+      - A pillar is drawn where no die has a pad, or on a layer the method does
+        not have.
+    * - ``INCOMPLETE``
+      - One layer of the method is missing.
+    * - ``SIZE``
+      - A layer has another size than the method states.
+    * - ``OTHER_PIN``
+      - The manifest names another pin at that place.
+    * - ``RECORD``
+      - A drawn pillar is not in the manifest, a recorded one is not drawn, or
+        the methods differ.
+
+Here a die was moved by 40 um in the ``.chiplet``, and its pillars were left
+where they were:
+
+.. code-block:: text
+
+    MOVED [U2 VCC]: the pillar is drawn at (4870.235, 2310.470) um. The die pad is at (4910.234, 2310.472) um, 39.999 um away. At most 0.0035 um in x and in y is allowed.
+
+A pillar that the export moved to keep the smallest distance is a warning, with
+its shift, and the check can still pass. Shapes are compared by their bounding
+box, so a square in place of a circle of the same width is not seen.
+
+The exit codes are ``0`` for no finding, ``1`` for findings and ``2`` when the
+check could not run. A clean result is about places and sizes. It does not say
+whether a pillar that the export moved still stands on the metal of its pad.
+
+.. literalinclude:: /adk/_usage/drawn_pillars_vs_pads.txt
+   :language: text

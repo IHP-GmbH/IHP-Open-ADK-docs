@@ -86,9 +86,7 @@ The variables
     * - ``GF180MCU_PDK_ROOT``
       - GF180MCU PDK, holding ``gf180mcuD/``
       - Chiplet Studio, for ``${GF180MCU_PDK_ROOT}`` paths in a ``.chiplet``
-        file (the GF180MCU layer sheet); GF180MCU die builds (a die built with
-        the container's copy is not accepted as checked, see
-        :ref:`release_known_issues`)
+        file (the GF180MCU layer sheet); GF180MCU die builds
       - ``/opt/adk-tools/gf180mcu``
     * - ``CHIPLET_STUDIO_ROOT``
       - A Chiplet Studio checkout or install

@@ -150,7 +150,8 @@ OpenROAD runs seven checks: floating components, 3D overlap, connection-region
 validity, bump alignment, internal-extension usage, logical connectivity against
 a declared netlist, and alignment markers. Supplying per-die ``--pins`` lists is
 what activates the bump-alignment check, because that is what gives each die a
-``.bmap``.
+``.bmap``. With pin lists alone the check does not find a die at the wrong
+place; :ref:`adk_interposer_bumps` says what else to give.
 
 **What it proves.** That the assembly is consistent in the third dimension: die
 heights agree with their attachment stacks, nothing floats, and no two bodies
@@ -290,8 +291,8 @@ never asks whether two pillars are too close, whether a pillar is inside its
 die's boundary, or whether the geometry drawn in the GDS matches the manifest.
 It is a manifest-level check by construction: it compares two declarations, and
 the GDS remains the fabrication ground truth. It also needs a pad source per
-die, and silently has nothing to say about a die you did not give it one for
-unless you pass ``--strict``.
+die: a die you gave none is not compared, and a warning names it. With
+``--strict`` it is a finding.
 
 **What it catches that the others miss.** A uniform offset or a wrong rotation
 of an entire pillar field. Shift every pillar of a die by 20 um, or apply the

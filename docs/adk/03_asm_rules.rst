@@ -101,31 +101,41 @@ Three properties of this formulation are worth understanding.
   when it builds ``chiplet_boundary``.
 * It requires **area** overlap. Two boundaries that share an edge with no
   common area are not covered twice anywhere, so ASM.a produces nothing for
-  them.
-
-.. warning::
-   **Exactly abutting boundaries are caught by neither ASM.a nor ASM.b.**
-   ``chiplet_boundary`` is a KLayout ``Region``, which has merged semantics, so
-   two boundaries that touch along an edge are fused into a single polygon
-   before either rule sees them. There is then no doubly-covered area for
-   ``ASM.a`` and no inter-polygon space for ``ASM.b``, and a zero-clearance
-   placement passes silently. A gap of any non-zero width is reported normally.
-   Treat a clean report as evidence about separated dies, not about touching
-   ones, and check abutment separately if your flow can produce it.
+  them. ASM.b reports them.
 
 ASM.b: minimum chiplet-to-chiplet spacing
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: ruby
 
-    asm_b_value = drc_rules['ASM_b'].to_f
-    asm_b = chiplet_boundary.space(asm_b_value.um, euclidian)
+    asm_b_dbu = (asm_b_value / dbu).round
+    asm_b_gaps = RBA::EdgePairs.new
+    asm_b_touch = polygon_layer
+    outlines = chiplet_boundary.data.each.map { |outline| RBA::Region.new(outline) }
+    outlines.combination(2) do |one, other|
+      apart = (one & other).is_empty?
+      asm_b_gaps.insert(one.separation_check(
+        other, asm_b_dbu, false, RBA::Region::Euclidian, apart ? 180 : 90))
+      asm_b_touch.data.insert(one.sized(2) & other) if apart
+    end
 
-A single-layer spacing check between chiplet boundaries, with the default value
-taken from ``drc_rules['ASM_b']`` and reported in the rule description string so
-the number appears in the report next to the marker.
+The rule takes the dies two at a time and never joins them into one outline. So
+two dies that touch do not hide the distance between them, and a slot in the
+outline of one die is no finding.
 
-The metric is ``euclidian``, not ``projection``. Euclidean spacing measures the
+For each pair, ``separation_check`` finds the places where the two outlines are
+nearer than ``ASM_b``. Where the two dies do not overlap, it counts edges at any
+angle, so two sharp corners that point at each other are found. Two dies that
+touch along an edge have no gap, so one outline is also grown by two database
+units and compared with the other. This finds turned dies too, where rounding to
+the grid leaves a gap or an overlap below one database unit. The marker there is
+a strip 2 nm wide. Both parts write under ``ASM.b``. The area where two dies
+overlap is reported by ASM.a.
+
+The limit is ``drc_rules['ASM_b']``. The rule's description names it, so the
+number stands in the report next to the marker.
+
+The metric is ``Euclidian``, not ``Projection``. Euclidean spacing measures the
 true shortest distance in every direction, so a diagonal corner-to-corner gap
 between two dies counts as a violation when it is below ``ASM_b``, even though
 no pair of parallel facing edges is close. Projection spacing would ignore that
@@ -212,6 +222,7 @@ ASM.g: die edge to wire-bond pad
     if wire_bond_pads
       logger.info("ADK: ASM.g #{wire_bond_pads.count} pads checked")
       asm_g_message = "ASM.g : Min. die edge to wire-bond pad distance is #{asm_g_value} um"
+      name_adk_number.call('ASM_g', asm_g_message)
       asm_g = wire_bond_pads.separation(chiplet_boundary, asm_g_value.um, euclidian)
       asm_g.output('ASM.g', asm_g_message)
       asm_g.forget
@@ -255,6 +266,20 @@ case this rule exists for, so a pad under a die is read and flagged.
     checked, apart from the rules that passed. A reader of the report must not
     take that empty category for a pass. An adapter that declares the input on
     a layout with no pads is a pass: the log says ``0 pads checked``.
+
+.. _asm_no_edge_rule:
+
+A die over the edge of the interposer
+-------------------------------------
+
+No ASM rule finds a die that stands over the edge of the interposer. The deck
+does not read the interposer's outline. ``run_drc.py`` says so after every run:
+it lists ``ASM.h``, a letter kept for that rule, as not checked.
+
+``packaging-flow run`` compares each die with the size of the interposer in
+``system.chiplet`` and refuses a die that leaves it, before the run starts. If you
+run the assembly DRC by itself on a layout, compare the dies with the outline
+yourself.
 
 There is no ASM.c and no ASM.d
 ------------------------------
@@ -330,13 +355,16 @@ that dispatches the deck refuses an override of ``ASM_b`` or ``ASM_g`` that
 differs from the registry (:ref:`placement and adapter overrides
 <adk_placement_overrides>`).
 
-The shipped ``intm4tm2`` adapter overrides no value; an IntM4TM2 run therefore
-checks the registry defaults.
+The shipped ``intm4tm2`` adapter states none of the three values, so an IntM4TM2
+run checks the ADK's own numbers. A run says so at its end, one line for each of
+these rules that ran, and names the adapter. The same lines appear with any
+adapter that leaves a value out. They stand on the terminal, not in the runner's
+``.log`` file. An adapter that states the ADK's number itself gets no such line.
 
 .. note::
 
-    The situation is different on the interconnect axis. The ``IXN_*`` defaults
-    do trace to a published Cu-pillar table and are documented as such in
+    The situation is different on the interconnect axis. It has no defaults,
+    and the ``IXN_*`` numbers of IHP's copper pillar do trace to a published Cu-pillar table and are documented as such in
     :doc:`/adk/04_ixn_rules`. Do not generalise the provenance of one axis to
     the other.
 

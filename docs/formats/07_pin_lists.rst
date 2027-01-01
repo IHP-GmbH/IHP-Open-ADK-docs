@@ -328,7 +328,7 @@ an error.
 
 .. tip::
    Pass a pad source for every die that declares a connection method. A die
-   without one is silently unchecked, reported only as a warning. ``--strict``
+   without one is not compared, and a warning names it. ``--strict``
    promotes that warning to a ``NO_PAD_SOURCE`` finding, which is what you want
    in CI.
 

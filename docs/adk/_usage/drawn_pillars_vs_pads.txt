@@ -1,0 +1,27 @@
+usage: drawn_pillars_vs_pads.py [-h] --chiplet CHIPLET --gds GDS --pillars
+                                PILLARS --methods METHODS
+                                [--pins REF=PINS_JSON] [--gds-pads REF]
+                                [--grid-um UM]
+
+Compare the pillars and solder bumps drawn in a finished assembly GDS with the die pads and with the pillar record.
+
+options:
+  -h, --help            show this help message and exit
+  --chiplet CHIPLET     finished .chiplet file (the places of the dies)
+  --gds GDS             assembly GDS, the interposer with its dies
+  --pillars PILLARS     pillar record (<gds-stem>.pillars.json)
+  --methods METHODS     methods registry (interconnect_methods.json): the
+                        layers and sizes of each attachment method
+  --pins REF=PINS_JSON  pad list of a die (gds_to_kicad *.pins.json), in the
+                        die's own frame; repeatable
+  --gds-pads REF        take the pads of this die from its layout file (layers
+                        in config/chiplet_pads.json); repeatable
+  --grid-um UM          manufacturing grid of the interposer in um; default:
+                        the grid of the assembly GDS
+
+Example:
+  python checks/drawn_pillars_vs_pads.py --chiplet demo.chiplet \
+      --gds layout/demo_complete.gds \
+      --pillars layout/demo_complete.pillars.json \
+      --methods interconnect_methods.json --grid-um 0.005 \
+      --pins U1=chiplets/die_a.pins.json --gds-pads U2

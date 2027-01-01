@@ -68,10 +68,15 @@ fails ``.chiplet`` validation fails here first.
         so the bump macros' pad ``PORT``\ s resolve in every technology.
     * - ``<def>.bmap``
       - With ``--pins``. Bump centres of one bump-aware def, in the def-local
-        frame, with port and net columns.
+        frame, with port and net columns. With ``--pillars`` there is one for
+        the interposer too.
     * - ``<method>__<technology>.lef``
       - With ``--pins`` only. The bump macro LEF for one connection method in
         one technology, rendered by the interconnect PDK's generator.
+    * - ``<name>.v``
+      - With ``--pillars``. A system top in Verilog with the nets of the bumps.
+    * - ``<name>.check.tcl``
+      - With ``--pillars``. Loads the export in OpenROAD and runs the check.
 
 ``--name`` overrides the output basename, which otherwise comes from
 ``assembly.name``. ``--out-dir`` defaults to the directory of the input file.
@@ -385,6 +390,62 @@ found, the export fails loudly with the variable to set: a bump-aware export
 silently degraded to a bumpless one would lint clean and mean nothing. A
 connection method that is not in the interconnect PDK manifest is likewise a
 hard error. See :doc:`/tools/06_interconnect_pdk`.
+
+.. _adk_interposer_bumps:
+
+The bumps of the interposer
+---------------------------
+
+The bump-alignment check of OpenROAD reports a bump that lies outside its
+region. With ``--pins`` alone only the dies have bumps: OpenROAD has nothing to
+compare them with and does not find a die at the wrong place. ``--pillars``
+gives the interposer its bumps too. They are read from the pillar manifest of
+the assembly, and each is on the net that the design gives its pad.
+
+.. code-block:: bash
+
+    python3 openroad/chiplet2dbx.py \
+        --chiplet demo.chiplet \
+        --netlist design.chiplet \
+        --pillars layout/demo_complete.pillars.json \
+        --out-dir build/3dblox \
+        --pins U1=chiplets/die_a.pins.json --contract U1=contracts/die_a \
+        --pins U2=chiplets/die_b.pins.json --contract U2=contracts/die_b
+
+The nets come from the ``netlist:`` block. The finished ``.chiplet`` of a KiCad
+export has none, so ``--netlist`` names the design it was made from. After a
+packaging-flow run this is ``review/3-assembly/design.chiplet``. The
+``system.chiplet`` you wrote yourself is refused, because it is a source file.
+
+Two more files are written. ``<name>.v`` is a system top with the nets.
+``<name>.check.tcl`` loads the export and runs the check. Start it in the output
+directory, with an OpenROAD that has the 3Dblox commands:
+
+.. code-block:: bash
+
+    openroad -exit <name>.check.tcl
+
+The script tells OpenROAD to look for an interposer bump within 1 um of every
+die bump (the distance in x plus the distance in y), and the other way round. A
+die at the wrong place and two swapped dies are reported. A pillar that the
+export moved further than this, to keep the smallest distance, is reported too.
+OpenROAD compares the nets only where both bumps have the same position; the
+last line of the script says at how many.
+
+A warning does not change the exit status, so read the log. For a bump without a
+counterpart OpenROAD prints only how many findings there are (``ODB-0404``), one
+for the die's bump and one for the interposer's. For two bumps on different nets
+it names the place and both bumps (``ODB-0208``), and prints each of these
+warnings twice. ``drawn_pillars_vs_pads.py`` names the pad
+(:ref:`adk_drawn_pillars`).
+
+The check does not see a wrong or an open wire on the interposer. Assembly LVS
+does.
+
+An export with ``--pillars`` is refused when a flipped die has no pillars or no
+pin list, when a die's method differs from the manifest's, or when a name in the
+manifest or in the netlist is not in the die's pin list. ``--pillars`` cannot be
+used together with ``--views``.
 
 Exporting a die with its recorded views
 ---------------------------------------

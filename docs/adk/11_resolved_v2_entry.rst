@@ -13,11 +13,16 @@ IXN sidecar and a ``.chiplet``. The resolved-v2 entry builds the ADK view from
 the resolved document, so that both tools read one assembly and the binding
 between them can be reproduced.
 
+The entry reads |entry-resolved-schema| only. ``packaging-flow lvs-bundle``
+writes ``resolved/v4`` or ``resolved/v5``, which the scripts refuse, so you need
+a v2 document of your own.
+
 Two scripts under ``bridges/assembly_lvs/`` in |adk-repo| do the work.
 ``derive_attachment_sidecar.py`` writes an attachment sidecar from an accepted
 ``.chiplet`` and its pillar manifest. ``resolved_v2_entry.py`` reads one
 |entry-resolved-schema| document together with that sidecar and writes the
-ADK view into a fresh directory.
+ADK view into a fresh directory. Both scripts support the copper pillar
+of IntM4TM2 only.
 
 .. important::
 
@@ -28,13 +33,6 @@ ADK view into a fresh directory.
     completeness or manufacturing qualification. Run the ADK DRC and
     :doc:`/adk/08_pads_vs_pillars` on its outputs; the manifest lists both
     commands.
-
-.. warning::
-
-    In |release-tag| the assembly DRC can miss a wire-bond pad that is too close
-    to a die when the die's top cell has the same name as the interposer's top
-    cell or as the assembly. See
-    :ref:`Known issues <install/00_release:Known issues>`.
 
 Running it
 ----------
@@ -52,6 +50,11 @@ Derive the sidecar once from the accepted design, then run the entry:
     python3 bridges/assembly_lvs/resolved_v2_entry.py \
         --sidecar design.adk_attachment.json \
         --out build/entry
+
+The names stand for your own files. To see both scripts work without a design,
+run the ADK's tests for them:
+``python3 -m pytest tests/test_resolved_v2_entry.py``. They build a small made-up
+assembly.
 
 .. include:: /_image_adk_scripts.inc
 

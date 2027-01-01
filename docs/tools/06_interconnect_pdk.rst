@@ -61,18 +61,16 @@ bumping process that set it. The first group stays; the second moved here.
    option: the interposer JSON ships Option 1 (40 and 75 um), which is what
    ``cupillar_opt1`` carries here. Nothing checks that cross-repository mirror
    automatically, so treat a change to either side as a change to both.
-   Inside this repository the mirroring *is* guarded:
-   ``interconnect_tests/test_manifest.py`` asserts that
-   ``interconnect_rules.json`` matches the manifest's ``pitch_rules`` method for
-   method, and that each ``IXN_pad_size`` matches that method's
-   ``fab_params.passiv_opening_um``.
+   Inside this repository the values stand once, in the manifest, and
+   ``interconnect_tests/test_manifest.py`` asserts that the opening, spacing and
+   pitch of each method fit together.
 
 The method registry
 -------------------
 
 ``manifest/interconnect_methods.json`` is the single source of truth. Its schema
 is at ``manifest/schema/interconnect_methods.schema.json`` (JSON Schema
-draft-07), and the top-level key is ``schema_version``, currently ``1.2``. The
+draft-07), and its top-level key ``schema_version`` holds the version. The
 repository otherwise follows the IHP Open-PDK directory convention
 (``libs.tech/<tool>/``, ``libs.ref/``), as the interposer PDK does. The
 manifest lives at the repository root rather than under ``libs.tech/<tool>/``
@@ -80,9 +78,8 @@ because it is the cross-tool contract of the whole PDK, not the data of one
 tool.
 
 Everything else in the repository derives from it: the 3D body generator, the
-LEF macro generator, the stackup fragments, the interconnect DRC deck, and the
-adapter each method maps to. Tools resolve a method id instead of hardcoding a
-bump table.
+LEF macro generator, the stackup fragments and the adapter each method maps to.
+Tools resolve a method id instead of hardcoding a bump table.
 
 .. code-block:: python
 
@@ -106,54 +103,18 @@ structure.
 Shipped methods
 ---------------
 
-Five methods are defined. The **default method is** ``cupillar_opt2``.
+The table lists the methods of the registry and marks the default one.
 
-.. list-table::
-    :header-rows: 1
-    :widths: 20 22 18 14 14 12
-
-    * - Method id
-      - Vendor
-      - 3D bodies
-      - Body diameter (um)
-      - In default library
-      - Die processes
-    * - ``cupillar_opt1``
-      - Bumping vendor (IHP)
-      - ``CuPillar`` 500/35, ``SnAgCap`` 501/35
-      - 44
-      - yes
-      - ``sg13g2``, ``sg13cmos5l``
-    * - ``cupillar_opt2``
-      - Bumping vendor (IHP)
-      - ``CuPillar`` 500/35, ``SnAgCap`` 501/35
-      - 49
-      - yes (default)
-      - ``sg13g2``, ``sg13cmos5l``
-    * - ``cupillar_opt3``
-      - Bumping vendor (IHP)
-      - ``CuPillar`` 500/35, ``SnAgCap`` 501/35
-      - 54
-      - yes
-      - ``sg13g2``, ``sg13cmos5l``
-    * - ``sbump_sac305``
-      - Bumping vendor (IHP)
-      - ``SolderBall`` 502/36
-      - 80
-      - yes
-      - ``sg13g2``, ``sg13cmos5l``
-    * - ``vendorx_microbump``
-      - VendorX (demonstration, non-IHP)
-      - ``VendorXBumpCu`` 510/35, ``VendorXBumpCap`` 511/35
-      - 40
-      - no
-      - none stated
+.. csv-table::
+    :file: tables/connection_methods.csv
+    :header: "Method id", "3D bodies", "Body diameter (um)", "In default library", "Die processes"
+    :widths: 22 32 14 14 18
 
 The ``default_connection_library`` is the ordered list emitted into a
-``.chiplet`` file when no explicit choice is made:  ``cupillar_opt1``,
-``cupillar_opt2``, ``cupillar_opt3``, ``sbump_sac305``. ``vendorx_microbump`` is
+``.chiplet`` file when no explicit choice is made. ``vendorx_microbump`` is
 defined but deliberately excluded from it, because it exists to prove that a
 non-IHP method drops onto the same IHP interposer, not to be picked by default.
+The Cu-pillar methods and the solder bump are the bumping vendor's.
 
 ``die_processes``, added in schema 1.1, lists the die process ids a method
 attaches. The ids are the technology ids the assembly document keys its
@@ -183,63 +144,15 @@ fabrication parameters it needs from the interposer, and its pitch rules.
     own adapter. A stack's total height is what makes a mounted die's z value
     verifiable.
 
-.. list-table::
-    :header-rows: 1
+.. csv-table:: Connection stacks and pads
+    :file: tables/connection_method_stacks.csv
+    :header: "Method", "Connection stack (material, height, diameter in um)", "Passivation opening (um)", "TopMetal2 enclosure (um)"
     :widths: 22 40 18 20
 
-    * - Method
-      - Connection stack (material, height, diameter in um)
-      - Passivation opening (um)
-      - TopMetal2 enclosure (um)
-    * - ``cupillar_opt1``
-      - Cu 28.0 x 44.0, then SnAg 16.0 x 44.0
-      - 35.0
-      - 7.5
-    * - ``cupillar_opt2``
-      - Cu 32.0 x 49.0, then SnAg 16.0 x 49.0
-      - 40.0
-      - 7.5
-    * - ``cupillar_opt3``
-      - Cu 42.0 x 54.0, then SnAg 19.0 x 54.0
-      - 45.0
-      - 7.5
-    * - ``sbump_sac305``
-      - SAC305 80.0 x 80.0
-      - 60.0
-      - 10.0
-    * - ``vendorx_microbump``
-      - Cu 18.0 x 40.0, then SnAg 6.0 x 40.0
-      - 35.0
-      - 7.5
-
-.. list-table:: Pitch rules and adapter mapping
-    :header-rows: 1
+.. csv-table:: Pitch rules and adapter mapping
+    :file: tables/connection_method_rules.csv
+    :header: "Method", "``IXN_spacing`` (um)", "``IXN_pitch`` (um)", "ADK adapter"
     :widths: 26 20 20 34
-
-    * - Method
-      - ``IXN_spacing`` (um)
-      - ``IXN_pitch`` (um)
-      - ADK adapter
-    * - ``cupillar_opt1``
-      - 40.0
-      - 75.0
-      - ``ihp_cupillar``
-    * - ``cupillar_opt2``
-      - 40.0
-      - 80.0
-      - ``ihp_cupillar``
-    * - ``cupillar_opt3``
-      - 50.0
-      - 95.0
-      - ``ihp_cupillar``
-    * - ``sbump_sac305``
-      - 70.0
-      - 130.0
-      - ``ihp_sbump``
-    * - ``vendorx_microbump``
-      - 15.0
-      - 50.0
-      - ``vendorx_microbump``
 
 .. note::
    The three ``cupillar_opt*`` methods all map to the single ``ihp_cupillar``
@@ -260,19 +173,10 @@ A method does not name interposer layers directly. It names a **fab anchor**,
 and the anchor records which interposer, which ADK attachment adapter, and which
 UBM layers the method lands on:
 
-.. list-table::
-    :header-rows: 1
+.. csv-table::
+    :file: tables/connection_fab_anchors.csv
+    :header: "Anchor", "Attachment adapter", "Layers"
     :widths: 26 24 50
-
-    * - Anchor
-      - Attachment adapter
-      - Layers
-    * - ``ihp_cupillar_anchor``
-      - ``intm4tm2``
-      - ``passiv`` 9/35, ``dfpad`` 41/35, ``recog`` 99/35
-    * - ``ihp_sbump_anchor``
-      - ``intm4tm2``
-      - ``passiv`` 9/36, ``dfpad`` 41/36, ``recog`` 99/36
 
 This indirection is what makes ``vendorx_microbump`` possible without touching
 anything else: it reuses ``ihp_cupillar_anchor``, that is, it lands in the same
@@ -434,22 +338,13 @@ each die render with its own option's heights.
    per-method value. Chiplet Studio implements exactly that policy in one place.
    See :doc:`/tools/04_chiplet_studio`.
 
-The interconnect DRC deck
--------------------------
+Checking the bump pitch
+-----------------------
 
-``libs.tech/klayout/tech/drc/rule_decks/`` carries a small deck so the
-interconnect PDK owns its rules:
-
-* ``layers_def_3d.drc`` defines the 500-range body layers.
-* ``bump_pitch.drc`` derives the attachment region from the IHP UBM openings and
-  checks the selected method's ``IXN.b`` (spacing) and ``IXN.e`` (pitch).
-* ``interconnect_rules.json`` holds the values, mirrored from the manifest.
-
-In this release ``bump_pitch.drc`` does not run on its own: it sets neither a
-``source`` nor a ``report``, so KLayout has no layout to read and nowhere to
-write its markers. Run the same ``IXN.b`` and ``IXN.e`` rules through the ADK
-assembly DRC, from an ADK checkout, on an exported assembly and the methods file
-beside it:
+The interconnect PDK holds the values of each method and has no check of its
+own. The check of the bump spacing (``IXN.b``) and pitch (``IXN.e``) is the ADK's
+assembly DRC. Run it from an ADK checkout, on an exported assembly and the
+methods file beside it:
 
 .. code-block:: bash
 
@@ -462,13 +357,9 @@ beside it:
 In the tools image the same check is ``adk-drc`` with these arguments. See
 :doc:`/adk/05_run_drc`.
 
-.. note::
-   ``bump_pitch.drc`` is not the canonical assembly check. The canonical one runs
-   in the ADK over the abstract ``chiplet_attachment_input`` region, which is why
-   it works on substrates this deck has never heard of. ``bump_pitch.drc``
-   hardcodes the IHP UBM openings. Both convert pitch to a spacing the same way,
-   ``min_space = min_pitch - pad_size``, because KLayout has no native pitch
-   check. See :doc:`/adk/04_ixn_rules`.
+:doc:`/adk/04_ixn_rules` describes both rules. In
+``libs.tech/klayout/tech/drc/rule_decks/``, ``layers_def_3d.drc`` defines the
+500-range body layers.
 
 Relationship to the ADK
 -----------------------
@@ -517,7 +408,8 @@ VendorX bodies on ``510``/``511``. The ADK assembly DRC runs twice over the
       - fail (``IXN.b``, ``IXN.e``)
 
 The interposer is untouched; the method decides the verdict. Adding or swapping a
-vendor needs no code change, only manifest data plus an adapter file.
+vendor changes no rule deck of the ADK: it takes manifest data and an adapter
+file, which is a short script.
 
 What ``INTERCONNECT_PDK_ROOT`` provides
 ---------------------------------------

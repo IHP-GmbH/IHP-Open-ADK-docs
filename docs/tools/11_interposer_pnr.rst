@@ -49,10 +49,9 @@ The steps
   ``interposer_pnr.placement`` 1.0 document, or the refusals ``not_legal`` and
   ``kept_overlap`` in place of the dies. It reads only the provisional source
   that ``packaging-flow place`` writes, so you call it through that command.
-  For a source whose ``external`` block names a profile, that command passes
-  ``--rotations 0`` and refuses a placement that turns a die, so every die
-  stays at rotation 0. The flow's assembly-LVS input maps no other rotation in
-  any case (:doc:`/tools/09_assembly_lvs`).
+  For a source whose ``external`` block names a profile, that command allows
+  only 0 degrees and the turns of the dies that already have a place
+  (``--rotations``), and refuses a placement with another turn.
 - ``bumps`` puts one bump on each die pad, from each die's pin list, and
   binds pads to nets by name and by position. It lists the pads no net claims,
   so "every net routed" is never read as "every pad accounted for".
@@ -64,8 +63,9 @@ The steps
   layers, when OpenROAD's own ``check_drc`` names a place, the detailed router
   goes over its route once more. ``--rounds N`` sets how many times the detailed
   router may go over the design to remove its rule violations, 5 if you do not
-  give it and at most 64. A dense design can need more rounds, and then also a
-  longer ``--timeout``. With one routing layer the option is refused. A
+  give it and at most 64. A dense design can need more rounds. On two or
+  more route layers the time limit grows with them, from 1800 s for up to 5 rounds
+  to 23040 s for 64; on one layer it is 600 s. ``--timeout`` sets another one. With one routing layer the option is refused. A
   packaging-flow run always uses the default. After the route, the engine's own
   spacing check
   measures the gap between every pair of nets on each layer, on both backends,
@@ -99,6 +99,8 @@ The steps
 Three more commands support the steps. ``check-requirements`` refuses net
 width requirements a routing technology cannot honour, before any route.
 ``io-pads`` writes the expected ``io_pads.json`` of a ``.chiplet``.
+The router joins an I/O pad only on the descriptor's landing layer, TopMetal2 on
+IntM4TM2, and refuses a pad that the ``.chiplet`` states on another layer.
 ``board-revision`` reads the observations of an exported board and of your
 edited copy, and writes a new intent proposal from the difference;
 packaging-flow's ``edit --board`` drives it.
@@ -133,6 +135,10 @@ result differs.
         --bumps /tmp/pnr/bumps.json --route /tmp/pnr/route.json \
         --export /tmp/pnr/export.json --out /tmp/pnr/run.json
 
+Give ``route`` and ``export`` the routing technology of the interposer your
+design names. Neither command compares the two: the layers, widths and distances
+of the wires are those of the technology you give.
+
 ``PINS`` is left unquoted on purpose, so the shell splits it into its four
 words. A ready die's pin list is the ``pins.json`` its die contract binds
 (:doc:`/tools/12_chiplet_flow`); it also states the die's box. The nets come
@@ -153,7 +159,10 @@ routing-technology descriptor, a small JSON file checked against a schema.
 manifest names: its default variant, or the one after ``#``
 (``--tech <manifest>#rdl2``). The descriptor's bytes must match the sha256 the
 manifest states. ``--tech`` also still takes a descriptor path or the name of a
-shipped one. The descriptor is the
+shipped one. A descriptor given that way must belong to the interposer package that
+``INTERPOSER_PDK_ROOT`` or ``--interposer-pdk-root`` names: the same file, or the
+same technology in another version. Otherwise a step that needs the package's layer
+heights, current limits or KiCad rules stops and names both. The descriptor is the
 one place the engine couples to a process, and the engine's ``PDK_CONTRACT``
 document says how to write one for a new interposer. The engine ships four:
 
@@ -194,7 +203,9 @@ or no ``ASM_e`` also stops with exit 5; it is never completed from defaults.
 every file it writes then records ``rules_source: builtin``. packaging-flow
 never passes it.
 
-Placement reads the assembly rules from ``rule_params.json`` only. An ADK
+``place``, ``place-check`` and ``escape-capacity`` read the assembly rules from the
+ADK's ``rule_params.json`` only, also when an interposer package states distances of
+its own. An ADK
 interposer adapter may override a rule for its own deck, and this engine does
 not see that override.
 
@@ -258,8 +269,8 @@ the image's verify stage, which ADK-Tools sets:
   not confirmed by IHP for the interposer. They give no capacitance. A
   TopMetal1 wire 1.64 um wide and 1 mm long has about 11 ohm. For a supply net,
   run ``interposer-pnr power-check``. For a signal wire, the resistance is the
-  length divided by the width, times the layer's resistance per square, and
-  ``routed_load.py`` of the interposer PDK gives the capacitance
+  length divided by the width, times the layer's resistance per square. Compute
+  its capacitance with an outside electromagnetic field solver
   (:doc:`/tools/05_openintm4tm2`).
 - ``place`` seeds on a grid as wide as the largest die plus ASM_b, so dies of
   very different sizes sit further apart than they need to, and a carrier the
@@ -276,8 +287,10 @@ the image's verify stage, which ADK-Tools sets:
 Exit codes
 ----------
 
-Codes 0 to 4 are never renumbered. A non-zero exit prints one line;
-``--debug`` adds the traceback.
+Codes 0 to 4 are never renumbered. A command that stops says why on the error
+stream, sometimes in several lines. ``power-check`` is different: when it has run
+and found a fault, it says so on standard output and in its report. ``--debug``
+adds the traceback.
 
 .. list-table::
     :header-rows: 1

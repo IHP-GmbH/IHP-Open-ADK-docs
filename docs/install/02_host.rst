@@ -127,6 +127,11 @@ The ``klayout`` executable on ``PATH``
     deck, and it checks the version first: it requires **0.29.11 or newer** and
     exits with a clear message if the binary is missing from ``PATH``.
 
+    The runner takes the first ``klayout`` on ``PATH``; ``klayout -v`` shows its
+    version. It is a program of its own, and its version may differ from that of
+    the Python module below. The program 0.30.12 was tested with the module
+    0.30.3.
+
 The ``klayout`` Python module
     ``run_drc.py``, ``hyp_to_gds.py``, gds2kicad and the PDK Python tooling all
     import ``klayout.db`` directly. This is the PyPI wheel installed in the
@@ -181,8 +186,8 @@ the plugin's test suite and the reference design regeneration all depend on it.
 
 The export was run from start to end, from the command line, in two KiCads: the
 KiCad fork of the ADK and the stock KiCad 10.0.9. The export dialog and the
-layout work were not tried in 10.0.9. KiCad 9.0.2 cannot read the boards. In
-KiCad 10 the export reads the layer stack from the board file, so save the board
+layout work were not tried in 10.0.9. KiCad 9.0.2 cannot read the interposer's
+board template or the board of the reference design. In KiCad 10 the export reads the layer stack from the board file, so save the board
 after you change the stack. What the fork adds to the export is a C++ side: the
 headless ``ExportBoardToChipletFile`` and ``ExportBoardToHyperlynxFile``
 functions exposed through SWIG, which back the plugin's byte-exact writer parity

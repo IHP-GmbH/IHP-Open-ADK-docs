@@ -29,6 +29,7 @@ build:
       # transcripts from the pinned sources under src/.
       - python3 docs/scripts/gen_rule_tables.py
       - python3 docs/scripts/gen_adapter_table.py
+      - python3 docs/scripts/gen_connection_methods.py
       - python3 docs/scripts/gen_version_matrix.py
       - python3 docs/scripts/gen_cli_usage.py
       - python3 docs/scripts/gen_build_recipe.py

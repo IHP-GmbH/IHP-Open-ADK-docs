@@ -1,7 +1,8 @@
 usage: chiplet2dbx.py [-h] --chiplet CHIPLET [--out-dir OUT_DIR] [--name NAME]
                       [--pins REF=PINS_JSON] [--views REF=RECORD]
                       [--contract REF=DIR] [--list-layouts] [--corner CORNER]
-                      [--top-verilog FILE]
+                      [--top-verilog FILE] [--pillars PILLARS_JSON]
+                      [--netlist CHIPLET]
 
 Export a finalized .chiplet assembly to 3Dblox (.3dbv + .3dbx) for OpenROAD read_3dbx / check_3dblox.
 
@@ -26,6 +27,16 @@ options:
                         default corner)
   --top-verilog FILE    system top Verilog named in the .3dbx Design, after it
                         is checked against the records
+  --pillars PILLARS_JSON
+                        the assembly's pillar manifest (*.pillars.json). Gives
+                        the interposer its bumps, so that OpenROAD can compare
+                        them with the dies' bumps. Needs --pins for each die
+                        with pillars, and a netlist. Also writes the system
+                        top <name>.v and <name>.check.tcl, which runs the
+                        check
+  --netlist CHIPLET     the .chiplet of the design this assembly was made
+                        from. Its netlist block is used, for an assembly that
+                        has none
 
 Examples:
   python openroad/chiplet2dbx.py --chiplet demo.chiplet

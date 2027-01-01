@@ -173,7 +173,7 @@ It prints the line below and writes the pre-run map beside the file:
 
 .. code-block:: text
 
-    [INFO PFL-0211] system.chiplet read: 0 refusing, 0 note(s), 0 port(s) unaccounted; pre-run map: .packaging-flow/map.json.
+    [INFO PFL-0211] system.chiplet read: 0 refusing, 0 check(s) not run, 0 note(s), 0 port(s) unaccounted; pre-run map: .packaging-flow/map.json.
 
 5. Run and read the result
 --------------------------
@@ -236,13 +236,14 @@ run's manifest:
 
 It ends with ``verify: not every die was built in this run (tier full; built
 none; admitted U1)`` and one reason, ``(g) 1 of 1 placed dies were admitted
-from contracts, not built by this run: U1; ...``, and exits 1. Run while the
+from contracts, not built by this run: U1; ...``, and exits 35. Run while the
 run is still halted, it prints ``verify: FAILED (tier full; built none;
 admitted U1)``, with ``die U1 internals: unverified; admitted`` among the
 reasons.
 
 What the run says about the die is exactly what the package said, recorded;
-the owner's signoff is carried and never judged. A second run of the same
+the sheet and the map repeat what the owner states about DRC and LVS, and the
+run does not check it. A second run of the same
 package reads the die gate as ``reused: Signed in run <first stamp>`` and does
 not ask for the acceptance again: the acceptance is keyed on the die's
 digests.
