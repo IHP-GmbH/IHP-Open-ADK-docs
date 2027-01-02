@@ -12,7 +12,7 @@ Quickstart
     they are.
 
 The shortest path from nothing to a checked assembly, in four steps. The first
-builds the image and takes about an hour.
+builds the image: plan two to three hours for it.
 
 You need Linux with Docker (a running daemon), Nix and git, network access
 during the build, and an X server only for the graphical tools. The build also needs the sibling
@@ -22,18 +22,13 @@ prerequisites in full.
 1. Build the image
 ------------------
 
-Before the ``nix build`` line, :ref:`allow the binary cache <nix_binary_cache>`
-once. Without it the line stops.
+Follow the seven short steps of :ref:`build_the_image`, then come back with the
+same shell open. They leave two variables set, which the steps below use:
+``ADK_TOOLS_ROOT``, the clone, and ``ADK_TOOLS_IMAGE``, the ID of your image.
 
-.. literalinclude:: /install/_recipe/build.sh
-    :language: bash
-    :start-after: SPDX-License-Identifier
-
-|release-tag| is the release tag. The submodules are part of the version
-lockfile, so a clone without them cannot build. ``build.sh`` compiles KiCad
-and KLayout from source, which is where the hour goes, and refuses to tag the
-image unless a two-die reference design regenerates end to end and its
-assembly DRC passes.
+The build compiles KiCad and KLayout from source, which is where the time goes.
+It refuses to tag the image unless a two-die reference design regenerates end to
+end and its assembly DRC passes.
 
 2. Check the image
 ------------------

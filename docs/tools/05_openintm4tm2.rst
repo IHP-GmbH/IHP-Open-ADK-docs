@@ -652,13 +652,17 @@ Cu-pillar generation
 generator. It takes pin lists, places and mirrors the pads onto the interposer,
 DRC pre-validates them against the interposer rules, and only then writes GDS.
 
+Validate only, without a GDS:
+
 .. code-block:: bash
 
-    # Validate only, no GDS output:
     python3 python/bump_mirror.py --pins U1=pins_u1.json U2=pins_u2.json \
         --chiplet design.chiplet --validate-only --report report.json
 
-    # Generate the Cu-pillar GDS:
+Generate the Cu-pillar GDS:
+
+.. code-block:: bash
+
     python3 python/bump_mirror.py --pins U1=pins_u1.json --position U1=1000,2000 \
         -o cupillars.gds
 

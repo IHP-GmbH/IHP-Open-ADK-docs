@@ -42,29 +42,31 @@ The image installs one shared apt layer holding the union of the build
 dependencies of the KiCad fork, the build dependencies of Chiplet Studio and
 KLayout, and the runtime utilities. On Ubuntu 24.04 the same set is:
 
-.. code-block:: bash
+.. folded:: The packages
 
-    sudo apt-get update
-    sudo apt-get install -y \
-        build-essential cmake ninja-build gettext git curl wget file \
-        ca-certificates pkg-config \
-        libglm-dev zlib1g-dev libzstd-dev libcurl4-openssl-dev libspnav-dev \
-        libcairo2-dev libpixman-1-dev libgit2-dev libboost-all-dev \
-        libfreetype-dev libharfbuzz-dev libfontconfig1-dev libngspice0-dev \
-        libocct-data-exchange-dev libocct-draw-dev libocct-foundation-dev \
-        libocct-modeling-algorithms-dev libocct-modeling-data-dev \
-        libocct-ocaf-dev libocct-visualization-dev \
-        protobuf-compiler libprotobuf-dev swig \
-        python3 python3-dev python3-venv python3-pip python3-tk \
-        python3-wxgtk4.0 libwxgtk3.2-dev libwxgtk-webview3.2-dev \
-        libglew-dev libgl1-mesa-dev libglu1-mesa-dev libnng-dev \
-        unixodbc-dev libgtk-3-dev libsecret-1-dev \
-        libpoppler-dev libpoppler-glib-dev libpoppler-cpp-dev \
-        qt6-base-dev qt6-base-dev-tools libqt6opengl6-dev \
-        libqt6core5compat6-dev libyaml-cpp-dev ruby ruby-dev \
-        xvfb xauth libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
-        libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
-        libxcb-xinerama0 libxcb-xfixes0
+    .. code-block:: bash
+
+        sudo apt-get update
+        sudo apt-get install -y \
+            build-essential cmake ninja-build gettext git curl wget file \
+            ca-certificates pkg-config \
+            libglm-dev zlib1g-dev libzstd-dev libcurl4-openssl-dev libspnav-dev \
+            libcairo2-dev libpixman-1-dev libgit2-dev libboost-all-dev \
+            libfreetype-dev libharfbuzz-dev libfontconfig1-dev libngspice0-dev \
+            libocct-data-exchange-dev libocct-draw-dev libocct-foundation-dev \
+            libocct-modeling-algorithms-dev libocct-modeling-data-dev \
+            libocct-ocaf-dev libocct-visualization-dev \
+            protobuf-compiler libprotobuf-dev swig \
+            python3 python3-dev python3-venv python3-pip python3-tk \
+            python3-wxgtk4.0 libwxgtk3.2-dev libwxgtk-webview3.2-dev \
+            libglew-dev libgl1-mesa-dev libglu1-mesa-dev libnng-dev \
+            unixodbc-dev libgtk-3-dev libsecret-1-dev \
+            libpoppler-dev libpoppler-glib-dev libpoppler-cpp-dev \
+            qt6-base-dev qt6-base-dev-tools libqt6opengl6-dev \
+            libqt6core5compat6-dev libyaml-cpp-dev ruby ruby-dev \
+            xvfb xauth libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-xinerama0 libxcb-xfixes0
 
 You need far less than this if you are not building KiCad or Chiplet Studio
 from source. The first two groups are the KiCad build, the Qt and Ruby group is
@@ -89,13 +91,8 @@ bundled Python. Create it once and point the tools at it.
 
     python3 -m venv --system-site-packages ~/adk-venv
     ~/adk-venv/bin/pip install \
-        klayout==0.30.5 \
-        PyYAML==6.0.3 \
-        PyQt6==6.11.0 \
-        jinja2==3.1.6 \
-        jsonschema==4.26.0 \
-        psutil==7.2.2 \
-        pytest==9.1.0
+        klayout==0.30.5 PyYAML==6.0.3 PyQt6==6.11.0 jinja2==3.1.6 \
+        jsonschema==4.26.0 psutil==7.2.2 pytest==9.1.0
 
 Two details matter here.
 
@@ -162,11 +159,17 @@ The KiCad fork
 --------------
 
 The ecosystem is developed against the IHP KiCad fork, |kicad-repo|. Build it
-the way the image does:
+the way the image does. Clone it without tags: KiCad reads its version from the
+newest tag, and the release tag of this repository stops the build.
 
 .. code-block:: bash
 
     git clone --no-tags https://github.com/IHP-GmbH/KiCad-ADK-MOD.git
+
+Configure it:
+
+.. code-block:: bash
+
     cmake -G Ninja -S KiCad-ADK-MOD -B build/kicad \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
@@ -174,11 +177,13 @@ the way the image does:
         -DKICAD_USE_OCC=ON \
         -DKICAD_SPICE=ON \
         -DKICAD_BUILD_QA_TESTS=OFF
+
+Build and install it:
+
+.. code-block:: bash
+
     ninja -C build/kicad -j8
     sudo ninja -C build/kicad install
-
-Clone it without tags, as shown: KiCad reads its version from the newest tag, and
-the release tag of this repository stops the build.
 
 ``KICAD_SCRIPTING_WXPYTHON=ON`` is the flag that matters. It is what puts the
 ``pcbnew`` Python module on the system path, and the headless export pipeline,
@@ -213,8 +218,18 @@ Symbol and footprint libraries
             https://gitlab.com/kicad/libraries/kicad-symbols.git
         git clone --depth 1 --branch 9.0.9.1 \
             https://gitlab.com/kicad/libraries/kicad-footprints.git
+
+    Tell KiCad where they are:
+
+    .. code-block:: bash
+
         export KICAD9_SYMBOL_DIR="$PWD/kicad-symbols"
         export KICAD9_FOOTPRINT_DIR="$PWD/kicad-footprints"
+
+    Give it their tables. ``cp -n`` keeps a table you already have:
+
+    .. code-block:: bash
+
         mkdir -p ~/.config/kicad/9.99
         cp -n kicad-symbols/sym-lib-table kicad-footprints/fp-lib-table \
             ~/.config/kicad/9.99/

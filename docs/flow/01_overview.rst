@@ -86,8 +86,8 @@ The same pipeline, seen as the files each stage consumes and writes:
 
 .. figure:: /_figures/artifact_pipeline.*
     :align: center
-    :alt: A vertical pipeline in which die GDS files and an interposer
-          technology feed gds2kicad, the KiCad ADK build and the export
+    :alt: A vertical pipeline in which die GDS files, the interposer PDK and
+          the interconnect PDK feed gds2kicad, the KiCad ADK build and the export
           writers with hyp_to_gds.py, which then fan out to the ADK assembly
           DRC, Chiplet Studio and chiplet2dbx.
     :width: 90%

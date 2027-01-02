@@ -108,7 +108,10 @@ Running the exporter
         --contract U1=contracts/die_a \
         --contract U2=contracts/die_b
 
-    # Bump-aware export: a pin list for each die as well
+To export the bumps too, give a pin list for each die as well:
+
+.. code-block:: bash
+
     python3 openroad/chiplet2dbx.py \
         --chiplet demo.chiplet \
         --out-dir build/3dblox \

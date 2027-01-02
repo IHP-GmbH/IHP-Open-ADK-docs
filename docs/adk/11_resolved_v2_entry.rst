@@ -37,7 +37,7 @@ of IntM4TM2 only.
 Running it
 ----------
 
-Derive the sidecar once from the accepted design, then run the entry:
+Derive the sidecar once from the accepted design:
 
 .. code-block:: bash
 
@@ -47,6 +47,11 @@ Derive the sidecar once from the accepted design, then run the entry:
         --document reference/resolved.json \
         --dies-root design/chiplets \
         --out design.adk_attachment.json
+
+Then run the entry:
+
+.. code-block:: bash
+
     python3 bridges/assembly_lvs/resolved_v2_entry.py \
         --sidecar design.adk_attachment.json \
         --out build/entry

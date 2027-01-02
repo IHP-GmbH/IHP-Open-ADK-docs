@@ -755,13 +755,22 @@ root:
     python3 -m venv .venv && . .venv/bin/activate
     pip install ./reference/python pytest -r conformance/requirements.txt
 
-    # read and validate an example with the reference reader
+Read and validate an example with the reference reader:
+
+.. code-block:: bash
+
     python -c 'import chiplet_format_io as cfio; print(cfio.load("examples/interposer_demo_design.chiplet")["assembly"]["name"])'
 
-    # check the same file against the JSON Schema
+Check the same file against the JSON Schema:
+
+.. code-block:: bash
+
     python -c 'import json, yaml, jsonschema; jsonschema.validate(yaml.safe_load(open("examples/interposer_demo_design.chiplet")), json.load(open("schemas/chiplet.schema.json")))'
 
-    # run the conformance suite, then the library's own tests
+Run the conformance suite, then the library's own tests:
+
+.. code-block:: bash
+
     (cd conformance && pytest -q)
     (cd reference/python && pytest -q)
 

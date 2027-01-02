@@ -149,17 +149,24 @@ With no interconnect adapter the interconnect block is skipped entirely.
 Running the generator
 ---------------------
 
+With the defaults from ``config/rule_params.json``, to stdout:
+
 .. code-block:: bash
 
-    # Defaults from config/rule_params.json, to stdout
     python3 kicad/dru/generate_assembly_dru.py
 
-    # Merge the interposer adapter's overrides and write the section to a file
+With the interposer adapter's overrides, written to a file:
+
+.. code-block:: bash
+
     python3 kicad/dru/generate_assembly_dru.py \
         --interposer-adapter intm4tm2 \
         --out adk_section.txt
 
-    # Add the interconnect-axis provenance comment
+With the comment on where the interconnect values come from as well:
+
+.. code-block:: bash
+
     python3 kicad/dru/generate_assembly_dru.py \
         --interposer-adapter intm4tm2 \
         --interconnect-adapter ihp_cupillar \

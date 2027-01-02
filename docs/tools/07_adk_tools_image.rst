@@ -94,12 +94,13 @@ records the image carries under ``/opt/adk-tools/die-views``, and
 What the image carries
 ~~~~~~~~~~~~~~~~~~~~~~
 
-The image carries OpenROAD, LibreLane, its interpreter, the ihp-sg13g2 and
-ihp-sg13cmos5l PDKs and the LibreLane launcher in its own ``/nix/store``: the closure
+The image carries OpenROAD, LibreLane, its interpreter and the ihp-sg13g2 and
+ihp-sg13cmos5l PDKs in its own ``/nix/store``: the closure
 ``nix/host-closure.txt`` lists, each path pinned with its narHash in
 ``nix/host-closure.lock``. ``build.sh`` refuses to pack unless every path is in
 the build host's store with that narHash, and the verify stage recomputes each
-one in the image. The image sets ``OPENROAD``, ``ADK_NIX_LIBRELANE``,
+one in the image. The LibreLane launcher is at
+``/opt/adk-tools/librelane-launcher/librelane``. The image sets ``OPENROAD``, ``ADK_NIX_LIBRELANE``,
 ``ADK_NIX_LIBRELANE_PYTHON``, ``ADK_NIX_SG13G2_PDK``,
 ``ADK_NIX_SG13CMOS5L_PDK`` and the launcher pair in its environment, and carries the ``org.ihp.adk-tools.nix-closure-inside``
 label, the lock's sha256. How ``run.sh`` launches such an image, and an older
@@ -280,15 +281,15 @@ build never produces an untested image.
         matters: CMake bakes an absolute ``CONFIGS_DIR`` into the binary, and
         the ctest metadata under ``build/`` stays usable in the verify stage.
     * - ``runtime``
-      - The lean image. Chiplet Studio, the submodules and the staged trees
-        land as siblings under ``/opt/adk-tools`` mirroring the development
-        layout, the staged trees are installed into the worker venv with no
+      - The lean image. Chiplet Studio and the submodules land as siblings
+        under ``/opt/adk-tools``, mirroring the development layout, and the
+        staged trees under ``/opt/adk-tools/staging``. The staged trees are installed into the worker venv with no
         network, the command wrappers from ``bin/`` are installed into
         ``/usr/local/bin``, the manifest and die views are added, and the
         ecosystem discovery variables are exported.
     * - ``verify``
       - Derives from ``runtime`` and adds the full Chiplet Studio tree over the
-        lean copy, then runs every suite. Not shipped; it exists to decide
+        lean copy, then runs the checks listed below. Not shipped; it exists to decide
         whether the runtime image may be tagged.
 
 The tools image, which holds the KiCad compile, is complete before
@@ -316,11 +317,10 @@ include, in this order:
 #. Three checks before the tool suites: the tracked-tree digest test
    (``nix/test_tracked_tree.py``), KLayout's date stamp (its commit's day, not
    the build day), and
-   interposer-pnr's live single-layer route cases on the image's OpenROAD,
-   where a skip counts as a failure.
+   the live tests of interposer-pnr that ``ci/ipnr-route-tests.txt`` names, on
+   the image's OpenROAD, where a skip counts as a failure.
 #. ADK suite: boundary manifest validation, DRC regressions through the KLayout
-   CLI wrapper, and the DRU generator. Cheap and fail-fast, so it runs before
-   the other tool suites.
+   CLI wrapper, and the DRU generator. It runs before the other tool suites.
 #. gds2kicad suite: footprint and symbol writers, blackbox chiplets, and the
    GUI pieces under the offscreen Qt platform.
 #. The reference design's gds2kicad prior steps: its footprints and symbols are
@@ -462,18 +462,25 @@ Updating a clone
 
 To run a newer release, check out its tag and build it.
 
-A release clone sits on its tag, not on a branch, so fetch the tags and check
-out the new one rather than pulling. This is the recipe of the ADK-Tools
-README, with the ``nix build`` step of its build recipe added before
-``./build.sh``: ``build.sh`` copies OpenROAD, LibreLane and the other Nix
-packages from the host's store, and they have to be realised at the commit you
-build.
+Go to the clone. In a fresh shell, set the paths again:
 
-.. literalinclude:: /install/_recipe/update.sh
+.. literalinclude:: /install/_recipe/update-paths.sh
     :language: bash
     :start-after: SPDX-License-Identifier
 
-The sibling checkouts have to hold the new pins (a ``git fetch`` in each), and
+A release clone sits on its tag, not on a branch, so fetch the tags and check
+out the new one rather than pulling:
+
+.. literalinclude:: /install/_recipe/update-tag.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
+
+Then do steps 4 to 7 of :ref:`build_the_image`: the checks, the Nix packages, the
+build and the image ID. ``build.sh`` copies OpenROAD, LibreLane and the other Nix
+packages from the host's store, where they have to be at the commit you build,
+and the new image has a new ID.
+
+The sibling checkouts have to hold the new pins (``git fetch --tags`` in each), and
 the adk-examples checkout has to hold die records that match the new
 ``die-views.sha256`` (update it until they do); the two ``--check`` calls say
 which one does not.
@@ -497,19 +504,23 @@ Testing one tool at a different revision
 This is the main reason the image exists: it lets you change exactly one
 tool and hold all the others fixed. For a flow engine, which is not a submodule,
 change its ``STAGE_<NAME>_REF`` line in ``staging.pin`` and regenerate the pin set.
-For a submodule:
+For a submodule, work on ``dev``: ``.gitmodules`` follows the branch you are on,
+and on a release tag the update is refused. The pin set records every staged
+gitlink, so regenerate it before you commit:
 
 .. code-block:: bash
 
-    # .gitmodules follows the branch you are on; on a release tag the update is refused
     git switch dev
     git submodule update --remote tools/adk
     git add tools/adk
-    python3 -B ci/pin_set.py    # the pin set records every staged gitlink
+    python3 -B ci/pin_set.py
     git commit -am "Bump adk to <ref>"
     ./build.sh
 
-    # or try an arbitrary branch of one tool against the rest of the pinned stack
+Or try any branch of one tool against the rest of the pinned stack:
+
+.. code-block:: bash
+
     cd tools/chiplet-studio && git fetch && git checkout feature/x && cd ../..
     ./build.sh
 

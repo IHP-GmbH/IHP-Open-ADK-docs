@@ -65,7 +65,8 @@ The steps
   router may go over the design to remove its rule violations, 5 if you do not
   give it and at most 64. A dense design can need more rounds. On two or
   more route layers the time limit grows with them, from 1800 s for up to 5 rounds
-  to 23040 s for 64; on one layer it is 600 s. ``--timeout`` sets another one. With one routing layer the option is refused. A
+  to 23040 s for 64; on one layer it is 600 s. ``--timeout`` sets another one. Each new
+  try of a refused route has this time again. With one routing layer the option is refused. A
   packaging-flow run always uses the default. After the route, the engine's own
   spacing check
   measures the gap between every pair of nets on each layer, on both backends,
@@ -111,26 +112,53 @@ By hand, on a run
 The steps chain as below. The files are those of a completed run of
 ``two_die_echo_shifted_gf180`` (:doc:`/examples`), with ``EX`` and ``WD`` set
 as on :doc:`/tools/10_packaging_flow`; each output goes to a scratch folder,
-so the run's records stay as they are. The run itself records the exact
+so the run's records stay as they are. Use one shell for all of them. The run itself records the exact
 command line of every step in its manifest, which is the one to read when a
 result differs.
+
+Make the folder and name the pin lists:
 
 .. code-block:: bash
 
     mkdir -p /tmp/pnr
     PINS="--pins U1=$EX/inputs/dies/CF_DRIVER_LS/pins.json
           --pins U2=$EX/inputs/dies/CF_ECHO_CX_BONDPAD/pins.json"
+
+Check the placement:
+
+.. code-block:: bash
+
     interposer-pnr place-check --chiplet $WD/design.chiplet $PINS \
         --out /tmp/pnr/placement.json
+
+Write the bumps:
+
+.. code-block:: bash
+
     interposer-pnr bumps --chiplet $WD/design.chiplet $PINS \
         --out /tmp/pnr/bumps.json
+
+Route:
+
+.. code-block:: bash
+
     interposer-pnr route --chiplet $WD/design.chiplet \
         --tech ihp_sg13g2_intm4tm2_rdl2 --bumps /tmp/pnr/bumps.json \
         --work-dir /tmp/pnr/work --out /tmp/pnr/traces.json \
         --report /tmp/pnr/route.json
+
+Export the routed board:
+
+.. code-block:: bash
+
     interposer-pnr export --traces /tmp/pnr/traces.json \
         --tech ihp_sg13g2_intm4tm2_rdl2 \
         --out /tmp/pnr/design.draft.kicad_pcb --report /tmp/pnr/export.json
+
+Join the four reports into one:
+
+.. code-block:: bash
+
     interposer-pnr report --placement /tmp/pnr/placement.json \
         --bumps /tmp/pnr/bumps.json --route /tmp/pnr/route.json \
         --export /tmp/pnr/export.json --out /tmp/pnr/run.json
@@ -255,7 +283,9 @@ the image's verify stage, which ADK-Tools sets:
   geometric and is not fabrication DRC. On a net widened by a requirement,
   ``detailed_route`` can report 0 violations while leaving two nets closer
   than the technology allows, with or without a widened net. A place that only
-  ``check_drc`` names after the second pass is kept with a note. Metal that
+  ``check_drc`` names after the second pass is kept with a note. At a straight wire
+  that the router laid itself, such a place makes it route the design again without
+  such wires. Metal that
   becomes wide where two wires join, and so needs more space, is judged only by
   the interposer DRC: run it on the finished layout. A complete packaging-flow
   run does this for you. The engine's own
@@ -276,10 +306,10 @@ the image's verify stage, which ADK-Tools sets:
   very different sizes sit further apart than they need to, and a carrier the
   dies fit by hand can still be refused. It never flips a die and does not
   read the carrier's pad rows. Minimum area is detected, never fixed.
-- The image's verify stage runs three of the engine's live single-layer
-  route cases on the image's OpenROAD. The multi-layer backend's live tests do
-  not run there, so a multi-layer route made in the image is not backed by
-  them.
+- The image's verify stage runs some of the engine's live tests on the image's
+  OpenROAD: routes on one layer, and on two layers widened nets, straight wires
+  and the supply drop of a routed supply. ``ci/ipnr-route-tests.txt`` in ADK-Tools
+  names them. The engine's other live tests do not run there.
 - An acknowledgment of a board binds its bytes; it does not read the die
   layouts the footprints name again. An acknowledgment of a layout binds its
   canonical digest.
