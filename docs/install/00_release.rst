@@ -4,6 +4,7 @@ The preview release
 .. include:: /common.inc
 .. include:: /install/_release_tag.inc
 .. include:: /_blocks/typical_01_two_die_minimal/values.inc
+.. include:: /_blocks/typical_02_die_with_power/values.inc
 
 .. warning::
     packaging-flow, interposer-pnr, assembly-lvs, chiplet-die-flow,
@@ -54,8 +55,8 @@ What you need
   ``DISPLAY`` or a ThinLinc session; ``ADK_DISPLAY=:N`` names another.
 - **Memory and cores.** Each example states what it needs before it starts a
   container and checks it in its first block.
-- **Disk and time.** The first build takes about an hour, and later builds
-  reuse its cache. :doc:`/install/01_container` says what the build does.
+- **Disk and time.** Plan two to three hours for the first build; later
+  builds reuse its cache. :doc:`/install/01_container` says what the build does.
 
 1. The checkouts
 ----------------
@@ -68,29 +69,21 @@ checkout's ``die-views/`` folder have to match ADK-Tools' ``die-views.sha256``
 at that tag. The sibling checkouts sit beside the
 clone, or in the directory ``STAGE_SIBLINGS`` names.
 
-.. literalinclude:: /install/_recipe/clone.sh
-    :language: bash
-    :start-after: SPDX-License-Identifier
+Steps 2 to 4 of :ref:`build_the_image` set the paths, make the clone and check
+the sources.
 
 The two ``--check`` calls write nothing. ``stage-sources.sh --check`` finds
 each sibling checkout and the commit ``staging.pin`` pins in it;
 ``stage-die-views.sh --check`` holds the records under ``STAGE_DIE_VIEWS_DIR``
 to the listing ADK-Tools pins; when they do not match, update the adk-examples
-checkout until they do. Either one names what is missing in seconds, before an
-hour of build.
+checkout until they do. Either one names what is missing in seconds, before the
+long build.
 
 2. The image
 ------------
 
-:ref:`Allow the binary cache <nix_binary_cache>` once; without it ``nix build``
-stops. Then build the image as
-:doc:`/install/01_container` describes, from ``nix build`` to
-``./build.sh``, in the clone and with the same ``STAGE_DIE_VIEWS_DIR``. Then
-read the ID of the image you built:
-
-.. code-block:: bash
-
-    export ADK_TOOLS_IMAGE="$(docker image inspect --format '{{.Id}}' adk-tools:dev)"
+Do step 1 of :ref:`build_the_image` once on a computer, then steps 5 to 7 in
+the same shell: they fetch the Nix packages, build the image and read its ID.
 
 ``run.sh`` takes the image only by that ID, ``sha256:<64 hex>``, and has no
 default. A tag is refused, because a tag on a shared daemon can be moved to
@@ -178,7 +171,8 @@ Results to check again
   files. The second has the latch-up rules and rules for vias. It is
   ``sg13g2_maximal.drc`` or ``sg13cmos5l_maximal.drc`` in the PDK, under
   ``libs.tech/klayout/tech/drc/rule_decks``. Run it on the finished layout, or
-  build the die again.
+  build the die again with the ``Chiplet`` flow. Other LibreLane flows still run only
+  the first file.
 - **ihp-sg13cmos5l dies built in the container.** The images of v2026.11 to
   v2026.12.1 held an older copy of this PDK. A build without ``--pdk-root`` used
   it and did not say so. Our page said that such a build fails. Build the die
@@ -434,7 +428,9 @@ PDK that a die build, its DRC and its LVS read, at ``$PDK_ROOT/ihp-sg13cmos5l``
 (:doc:`/tools/12_chiplet_flow`). Before, it held only the layer sheet and the
 KLayout technology file. The PDK's ngspice models are not in it.
 
-**The second DRC file.** A die build runs both DRC files of an IHP PDK.
+**The second DRC file.** A die build with the ``Chiplet`` flow runs both DRC files of
+an IHP PDK. A LibreLane build with another flow, such as the example die ``CF_IO``,
+runs only the first. packaging-flow then runs both when the die enters a run.
 
 **Slow edges and heavy loads stop a build.** Before, LibreLane only warned.
 
@@ -511,6 +507,26 @@ A net that is widened for its current now changes layer through several vias whe
 its width has room for them, and never under the opening of a pad. The route's
 report names the places with fewer vias than fit. Such nets are routed
 differently from before.
+
+**Wires at the pads.** On two or more routing layers, a wire that is widened for its
+current now enters its pads at its full width, through the middle of a side. Before,
+it could become as narrow as the layer allows at the pad. Where this is not
+possible, for example at a small pad, the wire is still narrow there, and
+``narrow_at`` in the route's report says where and why. The wires of a supply mesh
+are as before.
+
+Two pads that lie in line, with nothing in the way and no other pad on their net, are
+now joined by one straight wire. The report lists these nets under
+``straight_wires``. A net with three or more pads can still have bends.
+
+When a route made this way is refused, the router tries the design once more and
+lets each wire enter its pads anywhere, as before. The key ``pad_sides`` in the
+report then says so, and a widened wire may be narrow at its pads.
+
+So a new route of your design usually differs from the one v2026.12.1 made, and the
+interposer and the assembly then have to be signed again. The supply drop can be
+lower or higher than before. If a rail states ``ir_drop_limit_percent``, the run
+checks the new route against it. A route on one layer does not change.
 
 ``interposer-pnr check-power`` says before a route what ``power-check`` will need.
 ``power-check`` also runs when only some of the rails state a limit; it names the
@@ -790,9 +806,10 @@ the check reads. No fab file is written.
 The example die ``CF_IO`` (``examples/io_die``) now meets the density rules of
 ihp-sg13g2. Its gate layer covered 14.49 % of the die, and the rule asks for at
 least 15 %. The build recorded this and went on. The layer now covers 16.38 %,
-and the build stops at a density finding. Only fill shapes on this layer
-changed. If you built this die with an earlier release, build it again and start
-a new run of the system that uses it.
+and a build with a density finding now ends with an error, although it still
+writes the ``final/`` folder; do not use the die in it. Only fill shapes on this
+layer changed. If you built this die with an earlier release, build it again and
+start a new run of the system that uses it.
 
 *The interposer PDK (OpenIntM4TM2)*
 
@@ -1074,6 +1091,20 @@ A die whose pads do not fit its connection method is not found
     Most of our example dies use pads made for bond wires. No rule we know says
     whether a copper pillar or a solder bump fits such a pad.
 
+A new system file for dies with solder bumps stops at the router
+    ``packaging-flow edit`` writes the routing technology and the adapter for
+    copper pillars into every new system file for IntM4TM2, from a sheet or from a
+    pin table, also when the dies state ``sbump_sac305``. ``validate`` does not say
+    so. The run checks the dies first and then stops at the route with
+    ``attachment anchor mismatch``. Before the run, change the ``route`` line under
+    ``flow`` by hand:
+
+    .. code-block:: yaml
+
+        route: {tech: ihp_sg13g2_intm4tm2_rdl2_sbump, interconnect_adapter: ihp_sbump}
+
+    Nothing wrong has been drawn when the run stops.
+
 A script that calls KiCad's ``ExportBoardToChipletFile``
     ``ExportBoardToChipletFile`` gives every flip-chip die the method
     ``cupillar_opt2``, whatever its ``CONNECTION`` field says. Use
@@ -1108,6 +1139,23 @@ A route with one CPU stops with ``DRT-0623``
     ``OMP_THREAD_LIMIT`` set to ``1``, ``interposer-pnr route`` stops and writes no
     routes. Give it two or more CPUs: for the container, see ``ADK_CPUS`` and
     ``OMP_THREAD_LIMIT`` in :doc:`/install/01_container`.
+
+The tests of chiplet-system-spec that start OpenROAD fail
+    ``HCDP_STRICT_LIVE=1 python -m pytest -m live_openroad``, from the README in
+    the ``description`` folder, ends with one failed test and four errors, and
+    ``scripts/checkpoint.sh`` runs the same tests. Your installation is not the
+    cause. The tests route two dies on one routing layer, and some wires then
+    pass a pad of another net at 1.81 or 1.93 um, where the rule asks for 2 um.
+    Since v2026.11.4 ``interposer-pnr route`` refuses such a route, because the
+    DRC of the interposer would fail. The tests still expect the route to be
+    accepted. A plain ``pytest`` leaves them out.
+
+    If ``interposer-pnr route`` refuses your own design because of such gaps,
+    route on two layers. Name ``ihp_sg13g2_intm4tm2_rdl2`` as the ``tech`` under
+    ``route``, or, for solder bumps, ``ihp_sg13g2_intm4tm2_rdl2_sbump`` with
+    ``ihp_sbump`` as the ``interconnect_adapter``. With the first name, both designs
+    of these tests route without a gap. See
+    :doc:`/tools/11_interposer_pnr`.
 
 A partner die regenerates byte-equal under KLayout 0.30.5 and 0.30.6 only
     The pads-only layout ``emit-partner-die`` writes is byte-identical across
@@ -1335,4 +1383,11 @@ The from-scratch guide was run on an earlier release's image
     The blocks of :doc:`/from_scratch` and the values it states are those the
     worked examples ran on the |typical-01-release| image (ADK-Tools
     |typical-01-adk-tools|). They move to this release once the examples are
-    locked to its image.
+    locked to its image. Some values differ in this release. ``packaging-flow
+    verify`` ends with exit 35 where the guide says |typical-01-verify-expected|.
+    The second example states 5 mA on each rail, where its rows in the guide
+    state |typical-02-rail-ma| mA.
+    The router draws both examples differently now, so the number and the total
+    length of the wire segments are not those of the guide. Both rails of the second example
+    keep their width up to every pad: the route says ``met`` where the guide says
+    ``met_except_pin_access``.

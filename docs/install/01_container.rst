@@ -60,48 +60,122 @@ Prerequisites
   Python package index.
 - **An X server** if you want the GUIs. Local X, ThinLinc and WSLg all work.
   The command-line tools do not need one.
-- **Disk and time.** The build compiles KiCad and KLayout from source. Expect
-  roughly an hour for the first build on a machine with the default eight
-  parallel jobs, and generous free space for the image, the Docker build cache
-  and the Nix store.
+- **Disk and time.** The build compiles KiCad and KLayout from source. Plan
+  two to three hours for the first build, and keep 120 GB of disk free for the
+  image, the Docker build cache and the Nix store.
 - **Memory.** ``run.sh`` caps the container at 8 GiB and 4 CPUs by default, so
   a runaway tool cannot exhaust the host. The build itself is bounded by the
   job count, not by that cap.
 
+.. _build_the_image:
+
 Build the image
 ---------------
 
+Seven short steps, in one shell: the later ones use what the earlier ones set.
+Steps 2 to 7 follow the ADK-Tools README, section Build.
+
 .. _nix_binary_cache:
 
-``nix build`` needs the binary cache of the FOSSi Foundation, which
-``flake.nix`` names. OpenROAD comes from it, and so does a plug-in of LibreLane
-that Nix can no longer check against its pinned hash. Nix takes that setting
-from a flake only for a trusted user; for any other user it prints ``ignoring
-untrusted flake configuration setting``, and the build stops with ``hash
-mismatch`` at ``yosys-slang``. An administrator adds these two lines to
-``/etc/nix/nix.conf`` and restarts the Nix daemon:
+1. Allow the binary cache
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+An administrator adds these two lines to ``/etc/nix/nix.conf`` and restarts the
+Nix daemon. This is needed once:
 
 .. literalinclude:: /install/_recipe/nix.conf
     :language: ini
     :start-after: SPDX-License-Identifier
 
-Nix still prints that line afterwards, because your user is still not a trusted
-one. It does no harm: the cache is now allowed by the computer's own settings.
+They name the binary cache of the FOSSi Foundation. OpenROAD comes from it, and
+so does a plug-in of LibreLane that Nix can no longer check against its pinned
+hash. Without them step 5 stops with ``hash mismatch`` at ``yosys-slang``.
 
-The ADK-Tools README, section Build, gives the sequence, up to reading the ID
-of the image you built:
+``flake.nix`` names the cache too, but Nix takes that setting only from a
+trusted user. For any other user it prints ``ignoring untrusted flake
+configuration setting``, also after this step. It does no harm: the cache is now
+allowed by the computer's own settings.
+
+2. Set the paths
+~~~~~~~~~~~~~~~~
+
+Say where the ADK-Tools clone will be and where your adk-examples checkout is:
+
+.. literalinclude:: /install/_recipe/paths.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
+
+Keep the clone outside your work directory (``ADK_WORK``, ``~/adk-work`` by
+default). The second line names the die records the build takes from the
+examples.
+
+3. Clone ADK-Tools
+~~~~~~~~~~~~~~~~~~
+
+.. literalinclude:: /install/_recipe/clone.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
+
+|release-tag| is the release tag. The submodules under ``tools/`` are part of
+the version lockfile, so a clone without ``--recurse-submodules`` cannot build;
+``git submodule update --init --recursive`` repairs one.
+
+4. Check the sources
+~~~~~~~~~~~~~~~~~~~~
+
+.. literalinclude:: /install/_recipe/check.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
+
+The two checks write nothing and take seconds. When all is there, the last line
+is ``stage die views: --check only, nothing written``. Otherwise they name the
+sibling checkout or the die record that is missing.
+`Options of the build`_ has a setting for a stricter check.
+
+5. Fetch the Nix packages
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. literalinclude:: /install/_recipe/nix-packages.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
+
+This is one command. It puts the pinned OpenROAD, LibreLane, PDK and simulation
+packages into the host's Nix store. Run it once at the commit you build and keep
+the ``result`` links it leaves, which protect those paths from garbage
+collection.
+
+6. Build
+~~~~~~~~
 
 .. literalinclude:: /install/_recipe/build.sh
     :language: bash
     :start-after: SPDX-License-Identifier
 
-The submodules under ``tools/`` are part of the version lockfile, so a clone
-without ``--recurse-submodules`` cannot build; ``git submodule update --init
---recursive`` repairs one. The two ``--check`` calls write nothing and name a
-missing sibling checkout or die record in seconds. ``nix build`` realises the
-pinned Nix packages in the host's store; run it once at the commit you build and
-keep the ``result`` links it leaves, which protect those paths from garbage
-collection.
+The first build is the long one, because it compiles KiCad and KLayout. A later
+build reuses what is already compiled. At the end it prints a line that starts
+with ``Done: adk-tools:dev``.
+
+7. Read the image ID
+~~~~~~~~~~~~~~~~~~~~
+
+.. literalinclude:: /install/_recipe/image-id.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
+
+``run.sh`` takes the image by this ID, never by a tag, and has no default. Do
+not take the ID in the ``Done:`` line: it is that of the tools image, not of the
+image you run.
+
+Options of the build
+~~~~~~~~~~~~~~~~~~~~
+
+To hold the die records to the examples as well, set this before step 4. Both
+the check and the build then compare the records with the dies that the examples
+ship:
+
+.. literalinclude:: /install/_recipe/die-views-shipped.sh
+    :language: bash
+    :start-after: SPDX-License-Identifier
 
 ``build.sh`` takes an optional tag, two environment variables and two options:
 
@@ -134,10 +208,14 @@ collection.
     whose change moved that key: the two lock files under ``docker/`` are read
     from that image.
 
-The build runs the ``verify`` stage before it tags anything: it runs every
-tool's test suite inside the image, regenerates the two-die reference design
-headless through the full pipeline, and requires the assembly DRC on the
-result to pass. A broken combination of pins therefore fails the build instead
+What the build checks
+~~~~~~~~~~~~~~~~~~~~~
+
+The build runs the ``verify`` stage before it tags anything. It runs the
+test suites of the ADK, gds2kicad, OpenIntM4TM2, the interconnect PDK, Chiplet
+Studio and the KiCad plugin in the image, and selected tests of interposer-pnr
+and chiplet-die-flow. It also regenerates the two-die reference design headless through the
+full pipeline and requires the assembly DRC on the result to pass. A broken combination of pins therefore fails the build instead
 of producing a tagged image. A later build reuses what is already compiled. It
 runs the ``verify`` stage again, and its image has another ID, because every
 image records the time it was built.
@@ -160,13 +238,24 @@ commit as its version.
 Run the image
 -------------
 
-With ``ADK_TOOLS_IMAGE`` set to the ID of your build:
+With ``ADK_TOOLS_IMAGE`` set to the ID of your build, this opens a shell in the
+container:
 
 .. code-block:: bash
 
-    "$ADK_TOOLS_ROOT/run.sh"                    # interactive shell
+    "$ADK_TOOLS_ROOT/run.sh"
+
+With the worked examples mounted read-only at ``/examples``:
+
+.. code-block:: bash
+
     "$ADK_TOOLS_ROOT/run.sh" --examples "$ADK_EXAMPLES_ROOT"
-    "$ADK_TOOLS_ROOT/run.sh" bash < script.sh   # a script piped in, no terminal
+
+With a script piped in, without a terminal:
+
+.. code-block:: bash
+
+    "$ADK_TOOLS_ROOT/run.sh" bash < script.sh
 
 Call ``run.sh`` by its path from wherever you work, and leave the clone at the
 version of the image you run. ``run.sh`` wires up everything a bare
@@ -227,7 +316,9 @@ These environment variables control it:
         ``run.sh`` says so. The DRC of a large die can need more than the
         default: in one run of the example ``mixed_gf180`` the container reached
         9.3 GiB, and with a ceiling of 6 GiB the check was killed and gave no
-        result. The machine has to have as much memory free as you set here.
+        result. After the assembly DRC the run reads the whole assembled layout
+        and needs about three times its file size in memory: 4.2 GiB for a layout
+        of 1.5 GB. The machine has to have as much memory free as you set here.
     * - ``ADK_CPUS``
       - ``4``
       - CPU cap for the container. Do not set it below ``2``: with ``1``,

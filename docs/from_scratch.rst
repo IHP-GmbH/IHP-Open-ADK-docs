@@ -17,9 +17,10 @@ Design a system from scratch
    because no block and no captured output states them: place exit 3 and
    run exit 1 and 10 (refusals the reference run does not take); verify's
    reason (g) (past the captured tail); the 20 and 15 um widths that do not
-   route (the second application's sheet); and the four lanes, four outer
-   pads and two rails of step 7. Also read again at each move: that the pin
-   is the adk-examples commit of |release-tag|, and the paragraph at the end
+   route (the second application's sheet); the four lanes, four outer pads
+   and two rails of step 7; and the 5 mA and 0.5 mA/um of step 8, which go
+   when the blocks come from this release's examples. Also read again at each
+   move: that the pin is the adk-examples commit of |release-tag|, and the paragraph at the end
    of step 2 on typical_03_from_schematic, against that example's page.
 
 The quickstart leaves you with an image and a smoke test. This page takes you
@@ -55,7 +56,9 @@ from the host and starts the container with the example's caps,
 |typical-01-cpus| CPUs and |typical-01-mem-gib| GiB, which this application
 peaks under:
 
-.. include:: /_blocks/typical_01_two_die_minimal/readme-1.inc
+.. folded:: The host block: checks the machine and starts the container
+
+    .. include:: /_blocks/typical_01_two_die_minimal/readme-1.inc
 
 Inside, ``/work`` is your work directory on the host and ``/examples`` the
 read-only checkout. One container at a time.
@@ -88,7 +91,9 @@ are in its ``inputs/frames/``.
 
 **The command** is the die flow's ``pad-frame``, once per spec:
 
-.. include:: /_blocks/typical_01_two_die_minimal/readme-2.inc
+.. folded:: The block: prepares the work folder and writes both frames
+
+    .. include:: /_blocks/typical_01_two_die_minimal/readme-2.inc
 
 **It produces** a pad frame: the same four files as a die you have, with the
 bond pads and the die area and nothing else, and a build record whose status
@@ -270,7 +275,9 @@ checkpoints and how each is signed.
 **The command** is the last ``resume``, which writes the verdict, then the
 readers:
 
-.. include:: /_blocks/typical_01_two_die_minimal/readme-7.inc
+.. folded:: The block: the last resume, then the readers
+
+    .. include:: /_blocks/typical_01_two_die_minimal/readme-7.inc
 
 **It produces** the map, one line per checkpoint and who signed it; the status,
 one row per stage; ``verify``, the verdict in words with its reasons; the
@@ -290,9 +297,7 @@ endpoints.
 3's block to start again from the shipped file, place it again with step 4,
 and run step 5 again. A run is never edited and no stage runs alone: a change
 is a new run in a new folder, and a checkpoint an earlier run of the same
-bytes signed is reused. At this release the external interface checkpoint is
-the exception: its check is keyed to files that name the run folder, so a
-second run signs it again.
+bytes signed is reused.
 
 8. Power, when you need it
 --------------------------
@@ -312,20 +317,27 @@ its own figure and not one the technology declares. The
 two go together on a power or ground rail; one without the other is refused
 when the file is read. The sheet of a system should say where the current comes
 from. The second typical application, a designed die and a pad frame with
-two rails, states them this way under ``system:``, |typical-02-rail-width-um| um
-each from |typical-02-rail-ma| mA at |typical-02-rail-density| mA/um:
+two rails, states them this way under ``system:``. These rows are from release
+|typical-02-release|, |typical-02-rail-width-um| um each from
+|typical-02-rail-ma| mA at |typical-02-rail-density| mA/um:
 
 .. include:: /_blocks/typical_02_die_with_power/rails.inc
 
-Its rails also state ``ir_drop_limit_percent``, the voltage a rail may lose in
-the interposer's metal. For that check you write a second current: ``avg_amps``
-and ``basis``, under ``power`` on each die or in the die's contract.
-``avg_amps`` is an average, not a worst case. Write ``basis: stated`` when the
-die's owner states the current, and ``basis: assumed`` for any other number, also
-one from a power report without simulated activity. The width
-comes from the ``amps`` of the rail, and the voltage check reads the current of
-the dies. If a die needs more current, change both. The run refuses a rail that
-states less than its dies draw. It does not refuse one that states more.
+.. important::
+    Do not copy the current of these rows. In this release the example states
+    ``amps: 0.005`` and ``current_density_ma_per_um: 0.5``: the same width for a
+    tenth of the current. The end of this section says why.
+
+In this release its rails also state ``ir_drop_limit_percent``, the voltage a
+rail may lose in the interposer's metal. For that check you write a second
+current: ``avg_amps`` and ``basis``, under ``power`` on each die or in the
+die's contract. ``avg_amps`` is an average, not a worst case. Write ``basis:
+stated`` when the die's owner states the current, and ``basis: assumed`` for
+any other number, also one from a power report without simulated activity. The
+width comes from the ``amps`` of the rail, and the voltage check reads the
+current of the dies. If a die needs more current, change both. The run refuses
+a rail that states less than its dies draw. It does not refuse one that states
+more.
 
 **It produces** ``pnr/net_requirements.json`` in the run, one row per such
 rail with the width it must reach, and the route's ``route.json`` says per
@@ -338,7 +350,9 @@ route. The readout of the second typical application prints them last, one
 line per rail: the route's word on its width, the width from the current and
 the density, and the narrowest wire on each layer:
 
-.. include:: /_blocks/typical_02_die_with_power/readme-7.inc
+.. folded:: The block: the same readers, with one line per rail
+
+    .. include:: /_blocks/typical_02_die_with_power/readme-7.inc
 
 **The usual refusal** is a width above what the routing technology draws
 without slits (|interposer-slit-free-width| um on the metals of IntM4TM2, rule
@@ -347,16 +361,15 @@ requirement is drawn under a non-default rule, and the engine's own
 spacing check refuses a route that leaves it closer to other metal than the
 technology allows, naming the widened net and each gap; and a width below
 that can still leave spacing violations inside the router, which the route
-reports as its own. On the carrier of the second typical application 20 um
-fails the spacing check, 15 um leaves two violations in the route,
-and |typical-02-rail-width-um| um routes; its page states that limit. A system
-that needs wider rails needs more room for them, or a supply mesh. Never state
-less current than a rail needs.
+reports as its own. Then give the rails more room, or use a supply mesh. Never
+state less current than a rail needs.
 
 **A width that is met does not mean that the current is safe.** Release
-v2026.12.1 stated 50 mA on the same wires, and the width check passed. At that
-current the wires lose up to 30 % of the 1.2 V, and one via carries all of it.
-This release states |typical-02-rail-ma| mA; the wires did not change.
+v2026.12.1 stated 50 mA on wires of the same width, and the width check passed.
+At that current its wires lose up to 30 % of the 1.2 V, and one via carries all
+of it. This release states 5 mA, and its wires change layer through several
+vias at once. The run's own check finds a loss of less than 2 % in them, and the
+system allows 5 %.
 
 A supply mesh, stripes on the top metals that join the supply pads, is the
 step after a wide rail. You ask for it in a second file beside the system file,

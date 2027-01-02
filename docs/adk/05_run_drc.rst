@@ -333,7 +333,7 @@ clean. ``2`` keeps both of those apart from a verdict.
     well-formed input the runner returns only ``0`` or ``1``, and the regression
     suite asserts exactly that.
 
-A shell wrapper therefore looks like this:
+A shell wrapper therefore keeps the exit code:
 
 .. code-block:: bash
 
@@ -342,6 +342,10 @@ A shell wrapper therefore looks like this:
         --interposer-adapter intm4tm2 \
         --run_dir "$RUN_DIR"
     status=$?
+
+Then it tells the three outcomes apart:
+
+.. code-block:: bash
 
     case $status in
         0) echo "assembly DRC clean" ;;

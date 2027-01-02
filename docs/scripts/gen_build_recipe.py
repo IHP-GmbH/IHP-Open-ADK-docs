@@ -8,6 +8,11 @@ The install pages include these copies of it instead of retyping it, so a
 changed step in ADK-Tools shows up as a diff here rather than as a page that
 quietly stops matching the build.
 
+The page shows one step at a time, so each step is a file of its own. A step
+runs from its first command to the next step's, so a command the README adds
+lands in a step and no command can fall between two. Comments stay behind: the
+page says in its text what a step does.
+
 The README writes the release tag as ``vYYYY.MM``. When ADK-Tools is pinned
 exactly at a release tag, that tag replaces the placeholder; when it is pinned
 at an untagged commit, as on a development branch, the placeholder stays, which
@@ -19,16 +24,11 @@ nowhere here; any other "(see ...)" is an error rather than a dangling pointer.
 
 Writes, under docs/install/:
 
-- ``_recipe/clone.sh``: the block up to the staging checks, for the release
-  page, which builds later;
-- ``_recipe/build.sh``: the block up to reading the image ID, without the run
-  line, which each page states in its own context;
-- ``_recipe/update.sh``: the block of the README's "Updating an existing
-  clone" section, for the update recipe on the ADK-Tools page, with the Build
-  block's ``nix build`` command spliced in before its ``./build.sh``. The
-  README asks for the Nix packages to be realised at every commit built, but
-  its update block leaves the step out, and a reader runs a block top to
-  bottom;
+- ``_recipe/<step>.sh``: the steps of BUILD_STEPS but the last, the run line;
+- ``_recipe/update-<step>.sh``: the steps of UPDATE_STEPS, from the README's
+  "Updating an existing clone" section, up to the new tag. What follows there is
+  the check and the build again, so the page points at those steps. It is an
+  error when the README's block ends in anything else;
 - ``_recipe/nix.conf``: the binary cache that flake.nix names, as the lines a
   host's Nix configuration takes. Nix ignores the setting in flake.nix for a
   user it does not trust;
@@ -69,6 +69,25 @@ def section_block(readme, heading):
     return block.group(1)
 
 
+# (file, how the step's first command starts), in the order of the README's block.
+BUILD_STEPS = (
+    ("paths", "export ADK_TOOLS_ROOT="),
+    ("die-views-shipped", "export STAGE_DIE_VIEWS_SHIPPED="),
+    ("clone", "git clone "),
+    ("check", "./stage-sources.sh --check"),
+    ("nix-packages", "nix build "),
+    ("build", "./build.sh"),
+    ("image-id", "export ADK_TOOLS_IMAGE="),
+    ("run", '"$ADK_TOOLS_ROOT/run.sh"'),
+)
+UPDATE_STEPS = (
+    ("update-paths", "export ADK_TOOLS_ROOT="),
+    ("update-tag", "git fetch --tags"),
+    ("check", "./stage-sources.sh --check"),
+    ("build", "./build.sh"),
+)
+
+
 def resolve(text, tag):
     """The block with the release tag filled in and its pointers dropped."""
     text = text.replace(" (see below)", "").replace(RELEASE_PLACEHOLDER, tag)
@@ -78,36 +97,27 @@ def resolve(text, tag):
     return text
 
 
-def index_of(lines, prefix, block="build"):
-    """The index of the one line that starts with prefix."""
-    found = [n for n, line in enumerate(lines) if line.startswith(prefix)]
-    if len(found) != 1:
-        fail("expected one line starting {!r} in the README {} block, found {}".format(
-            prefix, block, len(found)))
-    return found[0]
+def commands(block):
+    """The block's lines without comments and blank lines."""
+    lines = [re.sub(r"\s{2,}# .*$", "", line.rstrip()) for line in block.splitlines()]
+    return [line for line in lines if line and not line.lstrip().startswith("#")]
 
 
-def command_at(lines, start):
-    """The command starting at lines[start], with its continuation lines."""
-    end = start
-    while lines[end].rstrip("\n").endswith("\\"):
-        end += 1
-        if end == len(lines):
-            fail("the README build block ends inside a continued command")
-    return lines[start: end + 1]
-
-
-def update_recipe(build_lines, update_block):
-    """The update block with the build block's nix build command before its
-    ./build.sh line."""
-    nix = command_at(build_lines, index_of(build_lines, "nix build "))
-    lines = update_block.splitlines(keepends=True)
-    if any(line.startswith("nix build") for line in lines):
-        fail("the README update block now realises the Nix packages itself; "
-             "stop splicing the build block's nix build into it")
-    build = index_of(lines, "./build.sh", "update")
-    note = "# realise the Nix packages at the new tag (step from the README Build section)\n"
-    return "".join(lines[:build] + [note] + nix + lines[build:])
+def cut(block, steps, name):
+    """{step: its lines} for the README block called name."""
+    lines = commands(block)
+    starts = []
+    for step, prefix in steps:
+        found = [n for n, line in enumerate(lines) if line.startswith(prefix)]
+        if len(found) != 1:
+            fail("expected one line starting {!r} in the README {} block, found {}".format(
+                prefix, name, len(found)))
+        starts += found
+    if starts != sorted(starts) or starts[0] != 0:
+        fail("the README {} block does not run in the order {}".format(
+            name, ", ".join(step for step, _ in steps)))
+    ends = starts[1:] + [len(lines)]
+    return {step: lines[a:b] for (step, _), a, b in zip(steps, starts, ends)}
 
 
 def nix_cache_settings(flake):
@@ -135,16 +145,19 @@ def main():
     require_submodule(TOOLS, "src/ADK-Tools")
     tag = release_tag(TOOLS, "ADK-Tools")
     readme = read_text(os.path.join(TOOLS, "README.md"))
-    lines = resolve(section_block(readme, "### Build"), tag).splitlines(keepends=True)
-
-    checks = index_of(lines, "./stage-sources.sh --check")
-    image = index_of(lines, "export ADK_TOOLS_IMAGE=")
-    if image < checks:
-        fail("the README build block reads the image ID before the staging checks")
-    write_recipe("clone.sh", "".join(lines[: checks + 1]))
-    write_recipe("build.sh", "".join(lines[: image + 1]))
-    write_recipe("update.sh", update_recipe(
-        lines, resolve(section_block(readme, "## Updating an existing clone"), tag)))
+    build = cut(resolve(section_block(readme, "### Build"), tag), BUILD_STEPS, "build")
+    update = cut(resolve(section_block(readme, "## Updating an existing clone"), tag),
+                 UPDATE_STEPS, "update")
+    # Each page states the run line in its own context, so nothing may follow it.
+    run = build.pop("run")
+    if len(run) != 1:
+        fail("the README build block goes on after the run line: {}".format(run[1:]))
+    for step in ("check", "build"):
+        if update.pop(step) != build[step]:
+            fail("the README update block does not repeat the {} step of its build block; "
+                 "the update page points the reader there".format(step))
+    for step, lines in {**build, **update}.items():
+        write_recipe(step + ".sh", "\n".join(lines) + "\n")
     write_recipe("nix.conf", nix_cache_settings(read_text(os.path.join(TOOLS, "flake.nix"))))
     write_text(
         os.path.join(INSTALL_DIR, "_release_tag.inc"),

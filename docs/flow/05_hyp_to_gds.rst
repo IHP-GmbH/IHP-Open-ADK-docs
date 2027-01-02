@@ -152,19 +152,24 @@ outline on, the ``DIE_OUTLINE_LAYER`` field of its footprint; without it every
 die is refused. ``io_pads.json`` comes from ``kicad_pcb_to_iopads.py`` (see
 :doc:`/tools/03_gds2kicad`).
 
+Name the output folder, and the pin list, which both dies share here:
+
 .. code-block:: bash
 
     O=example/outputs
-    hyp-to-gds $O/two_die_interposer.hyp \
+    P=example/chiplets/metal_test_chiplet.pins.json
+
+Then convert, in the same shell:
+
+.. code-block:: bash
+
+    hyp-to-gds $O/two_die_interposer.hyp -c INTERPOSER --with-chiplets \
         -o $O/layout/two_die_interposer_interposer.gds \
-        -c INTERPOSER \
-        --with-chiplets \
         --complete-output $O/layout/two_die_interposer_complete.gds \
         --update-chiplet-file $O/two_die_interposer.chiplet \
         --die-connections U1=cupillar_opt1,U2=vendorx_microbump \
-        --die-thicknesses U1=750,U2=750 \
-        --die-outline-layers U1=39/4,U2=39/4 \
-        --pad-locations U1=example/chiplets/metal_test_chiplet.pins.json,U2=example/chiplets/metal_test_chiplet.pins.json \
+        --die-thicknesses U1=750,U2=750 --die-outline-layers U1=39/4,U2=39/4 \
+        --pad-locations U1=$P,U2=$P \
         --io-pads $O/io_pads.json
 
 From KiCad routing to fabrication geometry

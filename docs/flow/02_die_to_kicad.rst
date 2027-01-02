@@ -127,22 +127,26 @@ drop its KLayout ``.lyp`` into ``pdks/`` or pass any path with ``--lyp-file``.
 Step 3: curate the pads
 ------------------------
 
-For real silicon this is the normal path, not an advanced fallback. Emit a
-review GDS that contains only the pad-layer shapes, delete everything that is
-not an external I/O pad in KLayout, and convert from the cleaned result:
+For real silicon this is the normal path, not an advanced fallback. First emit a
+review GDS that contains only the pad-layer shapes:
 
 .. code-block:: bash
 
-    # 1. emit every pad-layer shape for review
     python3 gds_to_kicad.py die.gds --generate-pad-review review.gds \
         --lyp-file ${GDS_TO_KICAD_ROOT}/pdks/sg13g2.lyp \
         --layer TopMetal2.drawing
 
-    # 2. delete every shape that is not an I/O pad, keeping each pad's name
-    #    text on the text layer, and save
+Open it in KLayout. Delete every shape that is not an external I/O pad, keep each
+pad's name text on the text layer, and save:
+
+.. code-block:: bash
+
     klayout -e -l ${GDS_TO_KICAD_ROOT}/pdks/sg13g2.lyp review.gds
 
-    # 3. build the footprint from the curated layout
+Then build the footprint from the cleaned layout:
+
+.. code-block:: bash
+
     python3 gds_to_kicad.py --from-pad-review review.gds \
         --pin-list pins.json \
         --lyp-file ${GDS_TO_KICAD_ROOT}/pdks/sg13g2.lyp \

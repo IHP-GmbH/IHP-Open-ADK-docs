@@ -21,11 +21,12 @@ to ship a mistake through this flow.
 
 .. figure:: /_figures/verification_stages.*
     :align: center
-    :alt: The four checking stages hung off the artefact spine that runs from the KiCad board to the 3Dblox model, each card stating what its stage proves and what it is blind to.
+    :alt: The four geometric checking stages and the connectivity check hung off the artefact spine that runs from the KiCad board to the 3Dblox model, each card stating what its stage proves and what it is blind to.
     :width: 90%
 
-    The four geometric checking stages and the artefacts they read. A
-    clean result at one stage does not imply a clean result at another.
+    The four geometric checking stages, the connectivity check and the
+    artefacts they read. A clean result at one stage does not imply a clean
+    result at another.
 
 .. list-table::
     :header-rows: 1

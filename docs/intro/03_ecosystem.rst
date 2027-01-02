@@ -108,21 +108,21 @@ How they connect
 
 .. figure:: /_figures/ecosystem.*
     :align: center
-    :alt: Six cards around one hub: the KiCad ADK fork and plugin, gds2kicad, hyp_to_gds, Chiplet Studio, the interposer PDK and the ADK assembly DRC.
+    :alt: The repositories in one frame, ADK-Tools, sorted by what they are for: describe, run, build, check, draw and look, and the three kits. Below them the open tools in the image. Outside the frame Qucs-S and the field solvers.
     :width: 80%
 
-    The design tools, the interposer PDK and the assembly rule decks of the
-    ecosystem around one hub. The flow tools in the table above are not drawn.
+    The repositories by what they are for, and the open tools they use. All
+    but the two boxes at the bottom are in the image of ADK-Tools.
 
 The same set in data-flow terms, following the files rather than the tools:
 
 .. figure:: /_figures/ecosystem_dataflow.*
     :align: center
-    :alt: Data-flow graph running from the base PDK and the chiplet GDS files, through the interposer PDK and gds2kicad, into the KiCad ADK fork, and on to hyp_to_gds, the ADK assembly DRC and Chiplet Studio, with the .chiplet export finalised by hyp_to_gds, giving the assembly DRC its adapter flags and read by Chiplet Studio.
+    :alt: Two ways side by side. On the left the run of packaging-flow, from system.chiplet and the ready dies through placing, routing, export and the checks to the verdict, with its checkpoints. On the right the work by hand in KiCad, from the die GDS to Chiplet Studio. Both use the Chiplets-KiCad-Plugin.
     :width: 90%
 
-    The ecosystem in data-flow terms. Each repository owns one contract
-    and hands one artefact to the next.
+    Which file goes where. A run does the steps on the left and stops at each
+    checkpoint for your signature. By hand you work in KiCad, on the right.
 
 Two artefacts hold this together.
 

@@ -65,8 +65,8 @@ quote. Never edit the generated files: they are overwritten on every build.
       - The ``--help`` transcript of each ADK command line tool, under
         ``adk/_usage/``.
     * - ``gen_build_recipe.py``
-      - ``install/_recipe/clone.sh``, ``build.sh`` and ``update.sh``, copied
-        from the ADK-Tools README with the pinned release tag, and the
+      - ``install/_recipe/*.sh``, one file for each step of the build and of
+        an update, copied from the ADK-Tools README with the pinned release tag, and the
         ``|release-tag|`` substitution in ``install/_release_tag.inc``.
     * - ``gen_frame_values.py``
       - ``_frame_values.inc``: the interposer PDK's mount plane, each die's
@@ -165,6 +165,10 @@ quote. Never edit the generated files: they are overwritten on every build.
       - Nothing. Continuous integration runs it after the build. It fails when
         a published file breaks one of the `Editorial rules`_ below that a
         pattern can catch.
+    * - ``shell_blocks.py``
+      - Nothing. An extension the build itself loads: it fails the build on a
+        long or commented shell block, as `Shell blocks`_ below says, and adds
+        the directive ``folded``.
     * - ``_common.py``
       - Nothing. The helpers every generator shares, among them the check
         that each submodule is checked out clean at its pin.
@@ -176,6 +180,27 @@ rather than silently producing a table that no longer matches the code.
 
 Continuous integration re-runs every generator and fails if the working tree is
 then dirty, which is what proves the published tables match the pinned revisions.
+
+Shell blocks
+------------
+
+A shell block holds one step, and the text says what the step does and what the
+reader should see. It has at most eight lines, blank and continued ones
+included, and at most one comment line. The build counts the blocks as a reader
+sees them, so a block included from another file counts too. The README blocks
+of the examples may keep their comments, because they are copied word for word.
+Pages built from a source repository follow that repository's own rules.
+
+A long block that cannot be cut goes into the directive ``folded``, and its page
+and title go into ``shell_blocks_folded`` in ``docs/conf.py``:
+
+.. code-block:: rst
+
+    .. folded:: The packages
+
+        .. code-block:: bash
+
+            sudo apt-get install -y ...
 
 Updating to newer sources
 -------------------------

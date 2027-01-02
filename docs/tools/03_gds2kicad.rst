@@ -676,15 +676,17 @@ so setup symbols never change the form.
 Options may sit anywhere on the line, between the paths too.
 
 A sheet drawn on a handout has no generator report. Say which handout it came
-from instead:
+from instead. For a handout from a ``.chiplet``:
 
 .. code-block:: bash
 
-    # handout from a .chiplet
     python3 kicad_sch_to_connectivity.py sys.net sys.kicad_sch connectivity.json \
         --blank --library sheet_first/chiplet_dies.kicad_sym --erc erc.json
 
-    # handout from die folders
+For a handout from die folders:
+
+.. code-block:: bash
+
     python3 kicad_sch_to_connectivity.py sys.net sys.kicad_sch connectivity.json \
         --classic --library sheet_first/chiplet_dies.kicad_sym \
         --system-library sheet_first/chiplet_system.kicad_sym --erc erc.json

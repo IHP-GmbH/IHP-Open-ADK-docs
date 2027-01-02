@@ -18,12 +18,16 @@
 
 import os
 import subprocess
+import sys
 
 # -- Paths -------------------------------------------------------------------
 
 DOCS_DIR = os.path.abspath(os.path.dirname(__file__))
 REPO_ROOT = os.path.dirname(DOCS_DIR)
 SRC_DIR = os.path.join(REPO_ROOT, "src")
+
+# shell_blocks.py, the one Sphinx extension of this repository.
+sys.path.insert(0, os.path.join(DOCS_DIR, "scripts"))
 
 # -- Project information -----------------------------------------------------
 
@@ -79,6 +83,7 @@ extensions = [
     "sphinx.ext.todo",
     "sphinxcontrib.bibtex",
     "myst_parser",
+    "shell_blocks",
 ]
 
 # The PDK docs enable autosectionlabel without this and already collide on
@@ -87,6 +92,19 @@ extensions = [
 autosectionlabel_prefix_document = True
 
 bibtex_bibfiles = ["refs.bib"]
+
+# The shell blocks longer than scripts/shell_blocks.py allows, by page and by the
+# title each is folded under. An example's README block is copied word for word,
+# and the package list belongs to one command.
+shell_blocks_folded = {
+    "from_scratch": [
+        "The host block: checks the machine and starts the container",
+        "The block: prepares the work folder and writes both frames",
+        "The block: the last resume, then the readers",
+        "The block: the same readers, with one line per rail",
+    ],
+    "install/02_host": ["The packages"],
+}
 
 # sphinx_symbiflow_theme puts callables into html_context, which Sphinx cannot
 # pickle into the environment cache. The warning is harmless and would otherwise

@@ -28,15 +28,17 @@ Every reader auto-discovers the sidecar by that rule. ``run_drc.py`` derives
 ``<layout-stem>.boundaries.json`` from ``--path`` when ``--manifest`` is
 omitted, and ``boundaries_to_rdb.py`` applies the same rule (in its own
 ``find_sidecar`` helper, kept independent so the KLayout macro does not import
-the runner's module tree). An explicit path always wins:
+the runner's module tree). Here the runner finds the sidecar itself:
 
 .. code-block:: bash
 
-    # auto-discovery
     python3 klayout/drc/run_drc.py --path board_complete.gds \
         --interposer-adapter intm4tm2
 
-    # explicit sidecar
+An explicit path always wins:
+
+.. code-block:: bash
+
     python3 klayout/drc/run_drc.py --path board_complete.gds \
         --interposer-adapter intm4tm2 \
         --manifest /elsewhere/board_complete.boundaries.json
